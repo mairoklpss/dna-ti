@@ -164,7 +164,7 @@
       <!-- Controles do Cabeçalho: Som + Alternador de Modo -->
       <div class="flex items-center gap-2">
         <!-- Status de Sincronização -->
-        <span id="syncStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-brasilink-vibrant/25 border border-brasilink-lilac/30 text-brasilink-lilac">
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-brasilink-vibrant/25 border border-brasilink-lilac/30 text-brasilink-lilac" role="status" aria-live="polite">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="syncStatusText">Conectando...</span>
         </span>
@@ -510,10 +510,6 @@
               class="px-3.5 py-2 rounded-xl bg-brasilink-vibrant/50 hover:bg-brasilink-vibrant border border-brasilink-lilac/40 text-xs font-semibold text-white transition active:scale-95">
               ⚡ Simular Jogador (Teste)
             </button>
-            <button id="openResetModalBtn" type="button"
-              class="px-3.5 py-2 rounded-xl bg-rose-600/30 hover:bg-rose-600/60 border border-rose-400/40 text-xs font-semibold text-rose-200 transition active:scale-95">
-              🗑️ Nova Rodada (Limpar Placar)
-            </button>
           </div>
         </div>
       </div>
@@ -570,30 +566,6 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MODAL CUSTOMIZADO DE CONFIRMAÇÃO (Sem uso de window.confirm / alert)  -->
-  <!-- ===================================================================== -->
-  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-brasilink-deeper border-2 border-brasilink-pink/60 p-6 shadow-2xl text-center space-y-4">
-      <div class="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-3xl flex items-center justify-center mx-auto">
-        ⚠️
-      </div>
-      <h3 class="font-display text-xl font-bold text-white">Iniciar Nova Rodada?</h3>
-      <p class="text-sm text-brasilink-lilac">
-        Isso vai zerar todos os pontos do <strong class="text-white">Top 5</strong> e do <strong class="text-white">Placar por Área</strong> para começar uma rodada limpa no palco.
-      </p>
-      <div class="grid grid-cols-2 gap-3 pt-2">
-        <button id="cancelResetBtn" type="button"
-          class="py-3 px-4 rounded-2xl bg-brasilink-dark hover:bg-brasilink-vibrant/30 border border-brasilink-lilac/30 text-white font-semibold text-sm transition">
-          Cancelar
-        </button>
-        <button id="confirmResetBtn" type="button"
-          class="py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg transition">
-          Sim, Zerar Placar
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Flutuante para Feedbacks Rápidos -->
   <div id="toastNotification" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-brasilink-vibrant border border-brasilink-pink text-white text-xs sm:text-sm font-semibold shadow-2xl">
     Mensagem
@@ -604,17 +576,8 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      getDocs,
-      deleteDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
     // =========================================================================
     // 1. CONFIGURAÇÃO DE ESTADO E VARIÁVEIS GLOBAIS
@@ -636,20 +599,14 @@
       lastScore: 0,
       lastFlowers: 0,
       lastNodes: 0,
-      allScores: [], // Lista em memória sincronizada com Firestore / BroadcastChannel
+      allScores: [],
       firebaseReady: false,
       user: null
     };
 
-    // Canal de sincronização entre abas no mesmo navegador (fallback local imediato)
-    const localSyncChannel = typeof BroadcastChannel !== 'undefined'
-      ? new BroadcastChannel('brasilink_dna_ti_2026')
-      : null;
-
-    // Instâncias Firebase
     let db = null;
-    let auth = null;
-    const appId = 'brasilink-dna-ti-2026';
+    let syncError = false;
+    const scoresPath = 'polinizacao_scores';
 
     // =========================================================================
     // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API - ZERO URLS EXTERNAS)
@@ -725,153 +682,87 @@
     // =========================================================================
     // 3. INICIALIZAÇÃO DO FIREBASE COM AS SUAS CREDENCIAIS
     // =========================================================================
+    function setSyncStatus(message, error = false) {
+      const badge = document.getElementById('syncStatusBadge');
+      const label = document.getElementById('syncStatusText');
+      if (label) label.textContent = message;
+      if (badge) {
+        badge.title = message;
+        badge.classList.toggle('border-rose-400', error);
+        badge.classList.toggle('text-rose-200', error);
+      }
+    }
+
     async function initRealtimeBackend() {
-      const statusText = document.getElementById('syncStatusText');
       try {
-        // Suas chaves exatas injetadas aqui
         const firebaseConfig = {
           apiKey: "AIzaSyCxDFT_9rKsCaoIldyVIQrz08zzGQCEvpA",
           authDomain: "dna-tia.firebaseapp.com",
+          databaseURL: "https://dna-tia-default-rtdb.firebaseio.com/",
           projectId: "dna-tia",
           storageBucket: "dna-tia.firebasestorage.app",
           messagingSenderId: "248594478199",
-          appId: "1:248594478199:web:925e8174acde249f8a0272",
-          measurementId: "G-XND4NTCZ67"
+          appId: "1:248594478199:web:925e8174acde249f8a0272"
         };
-        
-        const app = initializeApp(firebaseConfig);
-        
-        // Inicializa o Analytics (Opcional, mas estava no seu bloco original)
-        try { getAnalytics(app); } catch(e) {}
 
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        // O jogo usa login anônimo rápido para não precisar de senha
-        await signInAnonymously(auth);
-
-        appState.user = auth.currentUser;
-        appState.firebaseReady = true;
-        if (statusText) statusText.textContent = 'Ao Vivo • Nuvem';
-
-        subscribeToScores();
-      } catch (err) {
-        console.error('Erro ao inicializar Firebase, usando fallback local:', err);
-        if (statusText) statusText.textContent = 'Modo Local Ativo';
-        setupLocalChannelFallback();
-      }
-    }
-
-    function getScoresCollectionRef() {
-      return collection(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores');
-    }
-
-    function subscribeToScores() {
-      if (!appState.firebaseReady || !appState.user) return;
-      const colRef = getScoresCollectionRef();
-
-      onSnapshot(
-        colRef,
-        (snapshot) => {
-          const items = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (data && typeof data.score === 'number') {
-              items.push({ id: docSnap.id, ...data });
-            }
-          });
-          appState.allScores = items;
-          renderAllLeaderboards();
-        },
-        (error) => {
-          console.error('Erro no listener do placar:', error);
+        if (!/^https:\/\/.+\.(?:firebasedatabase\.app|firebaseio\.com)\/?$/.test(firebaseConfig.databaseURL)) {
+          throw new Error('Configure databaseURL com a URL exata do Realtime Database.');
         }
-      );
-    }
 
-    function setupLocalChannelFallback() {
-      renderAllLeaderboards();
-      if (localSyncChannel) {
-        localSyncChannel.onmessage = (event) => {
-          if (event.data?.type === 'SYNC_SCORES') {
-            appState.allScores = event.data.scores || [];
-            renderAllLeaderboards();
-          }
-        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getDatabase(app);
+        const credential = await signInAnonymously(auth);
+        appState.user = credential.user;
+        appState.firebaseReady = true;
+        setSyncStatus('Conectando ao placar...');
+
+        onValue(ref(db, '.info/connected'), (snapshot) => {
+          if (!syncError) setSyncStatus(snapshot.val() ? 'Ao vivo · Nuvem' : 'Sem conexão com o placar', !snapshot.val());
+        });
+        onValue(ref(db, scoresPath), (snapshot) => {
+          const scores = snapshot.val() || {};
+          appState.allScores = Object.entries(scores)
+            .filter(([, data]) => data && typeof data.score === 'number')
+            .map(([id, data]) => ({ id, ...data }));
+          renderAllLeaderboards();
+        }, (error) => {
+          console.error('Falha ao ler o Realtime Database:', error);
+          appState.firebaseReady = false;
+          syncError = true;
+          setSyncStatus('Leitura negada: confira as regras', true);
+        });
+      } catch (error) {
+        console.error('Falha na conexão com o Firebase:', error);
+        appState.firebaseReady = false;
+        setSyncStatus(error.code === 'auth/operation-not-allowed'
+          ? 'Ative o login anônimo no Firebase'
+          : error.message || 'Firebase indisponível', true);
       }
-    }
-
-    function buildPlayerDocId(name, dept) {
-      const clean = `${name}_${dept}`
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '');
-      return clean || `jogador_${Date.now()}`;
     }
 
     async function savePlayerScore(name, dept, score, flowers, nodes) {
-      const docId = buildPlayerDocId(name, dept);
-      const existing = appState.allScores.find((item) => item.id === docId);
-
-      // Mantém a maior pontuação do jogador caso ele jogue mais de uma vez
-      const bestScore = existing ? Math.max(existing.score, score) : score;
-      const bestFlowers = existing ? Math.max(existing.flowers || 0, flowers) : flowers;
-      const bestNodes = existing ? Math.max(existing.nodes || 0, nodes) : nodes;
-
-      const payload = {
-        name: name.trim(),
-        dept,
-        score: bestScore,
-        flowers: bestFlowers,
-        nodes: bestNodes,
-        updatedAt: Date.now()
-      };
-
-      // Atualiza imediatamente em memória para resposta instantânea na tela
-      const idx = appState.allScores.findIndex((item) => item.id === docId);
-      if (idx >= 0) {
-        appState.allScores[idx] = { id: docId, ...payload };
-      } else {
-        appState.allScores.push({ id: docId, ...payload });
-      }
-      renderAllLeaderboards();
-
-      if (localSyncChannel) {
-        localSyncChannel.postMessage({ type: 'SYNC_SCORES', scores: appState.allScores });
+      if (!appState.firebaseReady || !appState.user || !db) {
+        showToast('Placar indisponível. Confira o status da conexão.');
+        return;
       }
 
-      if (appState.firebaseReady && appState.user) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores', docId);
-          await setDoc(docRef, payload);
-        } catch (err) {
-          console.error('Erro ao salvar pontuação no Firestore:', err);
-        }
-      }
-    }
-
-    async function resetAllScores() {
-      appState.allScores = [];
-      renderAllLeaderboards();
-
-      if (localSyncChannel) {
-        localSyncChannel.postMessage({ type: 'SYNC_SCORES', scores: [] });
-      }
-
-      if (appState.firebaseReady && appState.user) {
-        try {
-          const colRef = getScoresCollectionRef();
-          const snap = await getDocs(colRef);
-          const deletions = [];
-          snap.forEach((docSnap) => {
-            deletions.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores', docSnap.id)));
-          });
-          await Promise.all(deletions);
-        } catch (err) {
-          console.error('Erro ao limpar placar no Firestore:', err);
-        }
+      try {
+        const scoreRef = ref(db, scoresPath + '/' + appState.user.uid);
+        await runTransaction(scoreRef, (previous) => ({
+          name: name.trim(),
+          dept,
+          score: Math.max(previous?.score || 0, score),
+          flowers: Math.max(previous?.flowers || 0, flowers),
+          nodes: Math.max(previous?.nodes || 0, nodes),
+          updatedAt: Date.now()
+        }));
+        showToast('Pontuação salva no placar ao vivo!');
+      } catch (error) {
+        console.error('Falha ao salvar a pontuação:', error);
+        syncError = true;
+        setSyncStatus('Falha ao salvar: confira as regras', true);
+        showToast('A pontuação não foi salva. Confira as regras do Firebase.');
       }
     }
 
@@ -1846,21 +1737,6 @@
         showToast(`⚡ ${randomName} (${randomDept}) marcou ${randomScore} pts!`);
       });
 
-      // Modal Customizado de Limpar Placar (Nova Rodada)
-      const resetModal = document.getElementById('resetConfirmModal');
-      document.getElementById('openResetModalBtn').addEventListener('click', () => {
-        resetModal.classList.remove('hidden');
-      });
-      document.getElementById('cancelResetBtn').addEventListener('click', () => {
-        resetModal.classList.add('hidden');
-      });
-      document.getElementById('confirmResetBtn').addEventListener('click', async () => {
-        resetModal.classList.add('hidden');
-        await resetAllScores();
-        showToast('🔄 Placar zerado! Pronto para a nova rodada.');
-      });
-
-      // Verifica parâmetro ?telao=1 na URL para abrir direto no Modo Telão se desejado
       const params = new URLSearchParams(window.location.search);
       if (params.get('telao') === '1') {
         setAppMode(true);
