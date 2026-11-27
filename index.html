@@ -1,1877 +1,332 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Polinização Relâmpago • DNA da TI Brasilink 2026</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter & Space Grotesk -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-
-  <!-- QRCode.js para geração instantânea do QR Code no Modo Telão -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Space Grotesk', 'sans-serif'],
-          },
-          colors: {
-            brasilink: {
-              dark: '#28114B',
-              deeper: '#1B0A36',
-              vibrant: '#6A26CD',
-              lilac: '#B892FF',
-              magenta: '#D81B60',
-              pink: '#F48FB1',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DNA TI Brasilink - Jogo</title>
   <style>
-    /* Estilos base e prevenção de rolagem acidental durante o jogo mobile */
-    html, body {
-      background-color: #28114B;
-      color: #FFFFFF;
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --roxo-escuro: #28114B;
+      --roxo-vibrante: #6A26CD;
+      --lilas: #B892FF;
+      --rosa: #D81B60;
+      --fundo: #F5F3F9;
+      --texto: #FFFFFF;
     }
-
-    /* Padrão de circuito/rede inspirado na bandeira oficial da TI Brasilink */
-    .bg-network-pattern {
-      background-color: #28114B;
-      background-image:
-        radial-gradient(circle at 15% 20%, rgba(106, 38, 205, 0.35) 0%, transparent 45%),
-        radial-gradient(circle at 85% 80%, rgba(216, 27, 96, 0.25) 0%, transparent 45%),
-        radial-gradient(rgba(184, 146, 255, 0.14) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 28px 28px;
-    }
-
-    /* Animação suave de bater de asas para o mascote SVG */
-    @keyframes wingFlapTop {
-      0%, 100% { transform: rotate(0deg) scaleY(1); }
-      50% { transform: rotate(-12deg) scaleY(0.86); }
-    }
-    @keyframes wingFlapBack {
-      0%, 100% { transform: rotate(0deg) scaleX(1); }
-      50% { transform: rotate(10deg) scaleX(0.9); }
-    }
-    @keyframes floatMascot {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
-    }
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(216, 27, 96, 0.55); }
-      50% { box-shadow: 0 0 24px 6px rgba(216, 27, 96, 0.35); }
-    }
-
-    .mascot-float {
-      animation: floatMascot 2.8s ease-in-out infinite;
-    }
-    .wing-top {
-      transform-origin: 48% 52%;
-      animation: wingFlapTop 0.32s ease-in-out infinite;
-    }
-    .wing-back {
-      transform-origin: 42% 48%;
-      animation: wingFlapBack 0.32s ease-in-out infinite;
-    }
-    .btn-pulse {
-      animation: pulseGlow 2.4s infinite;
-    }
-
-    /* Canvas responsivo sem seleção de texto ou scroll no toque */
-    #gameCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    /* Ajustes do QRCode gerado via qrcodejs */
-    #qrcodeContainer img, #qrcodeContainer canvas {
-      margin: 0 auto;
-      border-radius: 0.75rem;
-      max-width: 100%;
-      height: auto !important;
-    }
-
-    /* Scrollbar discreta para placares */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(27, 10, 54, 0.5);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #6A26CD;
-      border-radius: 9999px;
-    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--roxo-escuro); color: var(--texto); overflow-x: hidden; }
+    
+    /* Telas */
+    .screen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
+    .active { display: flex; }
+    
+    h1 { color: var(--lilas); margin-bottom: 10px; font-size: 24px; }
+    p { margin-bottom: 20px; font-size: 16px; color: var(--fundo); }
+    
+    /* Formulário Mobile */
+    input, select, button { width: 100%; max-width: 300px; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: none; font-size: 16px; }
+    input, select { background-color: var(--fundo); color: #333; }
+    button { background-color: var(--rosa); color: white; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(216, 27, 96, 0.4); text-transform: uppercase; }
+    button:hover { background-color: #b0154e; }
+    
+    /* Jogo (Canvas) */
+    #game-container { position: relative; width: 100%; max-width: 400px; height: 60vh; background-color: #1a0a33; border-radius: 12px; overflow: hidden; touch-action: none; border: 2px solid var(--roxo-vibrante); }
+    canvas { width: 100%; height: 100%; display: block; }
+    #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-weight: bold; font-size: 18px; pointer-events: none; }
+    
+    /* Telão */
+    #telao-screen { background-color: var(--fundo); color: var(--roxo-escuro); justify-content: flex-start; padding-top: 40px; }
+    .telao-header { display: flex; justify-content: space-between; width: 100%; max-width: 1000px; margin-bottom: 40px; }
+    .qr-box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    .qr-box img { width: 250px; height: 250px; }
+    .ranking-box { flex: 1; margin-left: 40px; text-align: left; }
+    .ranking-box h2 { color: var(--roxo-vibrante); font-size: 32px; margin-bottom: 20px; }
+    .placar-item { background: white; margin-bottom: 10px; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-left: 5px solid var(--rosa); }
+    .btn-telao { position: fixed; top: 10px; right: 10px; width: auto; background: var(--roxo-vibrante); padding: 8px 15px; font-size: 12px; z-index: 100; }
+    
+    /* Card VIP */
+    .vip-card { background: linear-gradient(135deg, var(--roxo-vibrante), var(--roxo-escuro)); padding: 30px; border-radius: 15px; border: 2px solid var(--lilas); margin-bottom: 20px; }
+    .vip-card h2 { color: var(--rosa); margin-bottom: 10px; }
+    .vip-card h1 { color: white; font-size: 40px; margin: 15px 0; }
   </style>
 </head>
-<body class="bg-network-pattern min-h-screen flex flex-col justify-between selection:bg-brasilink-magenta selection:text-white">
+<body>
 
-  <!-- ===================================================================== -->
-  <!-- CABEÇALHO GLOBAL (Alternância entre Modo Celular e Modo Telão)         -->
-  <!-- ===================================================================== -->
-  <header class="w-full border-b border-brasilink-lilac/20 bg-brasilink-deeper/80 backdrop-blur-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <!-- Marca & Identidade -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-md shrink-0">
-          <!-- Mini SVG do Beija-flor Geométrico -->
-          <svg viewBox="0 0 120 100" class="w-7 h-7" aria-hidden="true">
-            <polygon points="46,46 10,18 32,48 16,58" fill="#B892FF" />
-            <polygon points="56,42 74,10 64,46" fill="#B892FF" />
-            <polygon points="58,44 82,6 68,48" fill="#8E54E9" />
-            <polygon points="44,50 68,46 74,64 52,70 36,60" fill="#6A26CD" />
-            <polygon points="44,62 22,88 50,70" fill="#28114B" />
-            <polygon points="38,58 18,74 44,64" fill="#4A1796" />
-            <circle cx="72" cy="46" r="10" fill="#28114B" />
-            <circle cx="74" cy="44" r="2.6" fill="#FFFFFF" />
-            <circle cx="74.5" cy="44" r="1.2" fill="#28114B" />
-            <polygon points="81,43 112,37 82,49" fill="#D81B60" />
-            <circle cx="24" cy="14" r="3.5" fill="#F48FB1" />
-            <circle cx="92" cy="14" r="3.5" fill="#F48FB1" />
-            <circle cx="96" cy="74" r="3.5" fill="#F48FB1" />
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-display font-bold text-sm sm:text-base tracking-wide text-white">DNA DA TI</span>
-            <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-brasilink-magenta/20 text-brasilink-pink border border-brasilink-pink/30">
-              Brasilink 2026
-            </span>
-          </div>
-          <p class="text-[11px] text-brasilink-lilac/90 hidden sm:block">CONECTAR POR DENTRO. FAZER CRESCER POR FORA.</p>
-        </div>
+  <button class="btn-telao" onclick="window.location.href='?telao=1'">📺 Modo Telão</button>
+
+  <!-- TELA DE LOGIN (MOBILE) -->
+  <div id="login-screen" class="screen active">
+    <div style="font-size: 50px; margin-bottom: -10px;">🐦</div>
+    <h1>DNA TI Brasilink</h1>
+    <p>Conectar por dentro. Fazer crescer por fora.</p>
+    
+    <input type="text" id="nome" placeholder="Seu Nome" autocomplete="off" required>
+    <select id="area">
+      <option value="">Selecione sua Área...</option>
+      <option value="Comercial">Comercial</option>
+      <option value="Operações">Operações</option>
+      <option value="Financeiro">Financeiro</option>
+      <option value="Sucesso/MKT">Sucesso e MKT</option>
+      <option value="Administrativo">Administrativo</option>
+      <option value="TI">Tecnologia da Informação</option>
+    </select>
+    
+    <button onclick="iniciarJogo()">Voar e Polinizar!</button>
+  </div>
+
+  <!-- TELA DO JOGO (MOBILE) -->
+  <div id="game-screen" class="screen">
+    <h2 style="color: var(--lilas); margin-bottom: 10px;">Polinize as flores!</h2>
+    <div id="game-container">
+      <div id="hud">
+        <span style="color: var(--rosa);">Pts: <span id="scoreDisplay">0</span></span>
+        <span style="color: white;">Tempo: <span id="timeDisplay">25</span>s</span>
       </div>
-
-      <!-- Controles do Cabeçalho: Som + Alternador de Modo -->
-      <div class="flex items-center gap-2">
-        <!-- Status de Sincronização -->
-        <span id="syncStatusBadge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-brasilink-vibrant/25 border border-brasilink-lilac/30 text-brasilink-lilac">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="syncStatusText">Conectando...</span>
-        </span>
-
-        <!-- Botão Mudo/Som -->
-        <button id="soundToggleBtn" type="button" title="Alternar Efeitos Sonoros"
-          class="p-2.5 rounded-xl bg-brasilink-vibrant/30 hover:bg-brasilink-vibrant/50 border border-brasilink-lilac/30 text-white transition active:scale-95">
-          <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-          </svg>
-          <svg id="soundOffIcon" class="w-5 h-5 hidden text-brasilink-pink" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
-          </svg>
-        </button>
-
-        <!-- Botão de Alternância: Modo Celular <-> Modo Telão -->
-        <button id="toggleModeBtn" type="button"
-          class="px-3 py-2 rounded-xl bg-brasilink-vibrant hover:bg-brasilink-magenta text-white text-xs sm:text-sm font-semibold border border-brasilink-lilac/40 shadow-lg transition flex items-center gap-1.5 active:scale-95">
-          <span id="toggleModeIcon">📺</span>
-          <span id="toggleModeLabel">Modo Telão / QR Code</span>
-        </button>
-      </div>
+      <canvas id="gameCanvas"></canvas>
     </div>
-  </header>
+  </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODO 1: MODO CELULAR (JOGADOR)                                        -->
-  <!-- ===================================================================== -->
-  <main id="playerModeContainer" class="flex-1 flex flex-col items-center justify-center px-4 py-5 w-full max-w-lg mx-auto">
-
-    <!-- TELA 1A: BOAS-VINDAS E CADASTRO RÁPIDO -->
-    <section id="welcomeScreen" class="w-full space-y-5">
-      <!-- Card Principal -->
-      <div class="rounded-3xl bg-brasilink-deeper/90 border border-brasilink-lilac/30 p-6 shadow-2xl backdrop-blur-md relative overflow-hidden">
-        <!-- Detalhe decorativo de nó de rede -->
-        <div class="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-brasilink-vibrant/25 blur-2xl pointer-events-none"></div>
-        <div class="absolute -bottom-12 -left-12 w-36 h-36 rounded-full bg-brasilink-magenta/20 blur-2xl pointer-events-none"></div>
-
-        <!-- Emblema do Mascote Beija-flor Geométrico (Identidade Visual Oficial) -->
-        <div class="flex flex-col items-center text-center mb-5">
-          <div class="w-28 h-28 rounded-full bg-white border-4 border-brasilink-lilac shadow-xl flex items-center justify-center mb-3 mascot-float">
-            <svg viewBox="0 0 120 100" class="w-24 h-24" role="img" aria-label="O Beija-flor da TI Brasilink">
-              <!-- Asa traseira -->
-              <polygon class="wing-back" points="46,46 8,16 32,48 14,60" fill="#B892FF" />
-              <!-- Asa superior em origami -->
-              <polygon class="wing-top" points="56,42 74,8 64,46" fill="#C7A8FF" />
-              <polygon class="wing-top" points="58,44 84,5 68,48" fill="#8E54E9" />
-              <!-- Corpo geométrico -->
-              <polygon points="44,50 68,46 74,64 52,70 36,60" fill="#6A26CD" />
-              <!-- Cauda em ângulos -->
-              <polygon points="44,62 20,90 50,70" fill="#28114B" />
-              <polygon points="38,58 16,75 44,64" fill="#4A1796" />
-              <!-- Cabeça e olho -->
-              <circle cx="72" cy="46" r="10.5" fill="#28114B" />
-              <circle cx="74.5" cy="44" r="2.7" fill="#FFFFFF" />
-              <circle cx="75" cy="44" r="1.3" fill="#28114B" />
-              <!-- Bico fino magenta -->
-              <polygon points="81,43 114,36 82,49" fill="#D81B60" />
-              <!-- Pontos de conexão / pólen -->
-              <circle cx="22" cy="12" r="3.8" fill="#F48FB1" />
-              <circle cx="94" cy="13" r="3.8" fill="#F48FB1" />
-              <circle cx="98" cy="76" r="3.8" fill="#F48FB1" />
-            </svg>
-          </div>
-
-          <p class="text-xs font-bold uppercase tracking-widest text-brasilink-pink mb-1">
-            DNA DA TI • ALL HANDS BRASILINK 2026
-          </p>
-          <h1 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-            Polinização Relâmpago
-          </h1>
-          <p class="text-xs sm:text-sm text-brasilink-lilac mt-1.5">
-            Guie o <strong class="text-white">Beija-flor da TI</strong> por <strong class="text-brasilink-pink">25 segundos</strong>, conecte flores e fibras e desvie dos bugs!
-          </p>
-
-          <!-- Pílulas dos 3 pilares do mascote -->
-          <div class="flex items-center justify-center gap-2 mt-3">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brasilink-vibrant/40 border border-brasilink-lilac/40 text-brasilink-lilac">⚡ ÁGIL</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brasilink-vibrant/40 border border-brasilink-lilac/40 text-brasilink-lilac">👁️ ATENTO</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brasilink-magenta/30 border border-brasilink-pink/40 text-brasilink-pink">🔗 CONECTOR</span>
-          </div>
-        </div>
-
-        <!-- Formulário do Jogador -->
-        <form id="playerSetupForm" class="space-y-4" novalidate>
-          <div>
-            <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-brasilink-lilac mb-1.5">
-              Seu Nome
-            </label>
-            <input
-              id="playerNameInput"
-              type="text"
-              maxlength="24"
-              placeholder="Ex: Ana Silva"
-              autocomplete="name"
-              class="w-full px-4 py-3 rounded-2xl bg-brasilink-dark/90 border border-brasilink-lilac/40 text-white placeholder-brasilink-lilac/40 focus:outline-none focus:ring-2 focus:ring-brasilink-magenta focus:border-transparent text-base transition"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-brasilink-lilac mb-1.5">
-              Sua Área na Brasilink
-            </label>
-            <div id="departmentGrid" class="grid grid-cols-2 gap-2">
-              <button type="button" data-dept="Comercial" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>🚀</span><span>Comercial</span>
-              </button>
-              <button type="button" data-dept="Operações" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>📡</span><span>Operações</span>
-              </button>
-              <button type="button" data-dept="Financeiro" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>💎</span><span>Financeiro</span>
-              </button>
-              <button type="button" data-dept="Sucesso & MKT" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>📣</span><span>Sucesso & MKT</span>
-              </button>
-              <button type="button" data-dept="Administrativo" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>📋</span><span>Administrativo</span>
-              </button>
-              <button type="button" data-dept="TI" class="dept-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-brasilink-lilac/30 bg-brasilink-dark/70 text-white/90 hover:border-brasilink-pink transition text-left flex items-center gap-2">
-                <span>💜</span><span>TI</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Mensagem de erro amigável inline (sem alert) -->
-          <div id="formErrorMsg" class="hidden text-xs font-medium text-brasilink-pink bg-brasilink-magenta/20 border border-brasilink-pink/40 rounded-xl px-3 py-2 text-center">
-            Por favor, digite seu nome e escolha sua área para decolar!
-          </div>
-
-          <!-- Legenda rápida de pontuação -->
-          <div class="grid grid-cols-3 gap-2 pt-1 text-center text-[11px]">
-            <div class="rounded-xl bg-brasilink-dark/80 border border-brasilink-lilac/20 p-2">
-              <div class="text-base">🌸</div>
-              <div class="font-bold text-brasilink-pink">+10 pts</div>
-              <div class="text-white/70">Flor Conexão</div>
-            </div>
-            <div class="rounded-xl bg-brasilink-dark/80 border border-amber-400/30 p-2">
-              <div class="text-base">⚡</div>
-              <div class="font-bold text-amber-300">+25 pts</div>
-              <div class="text-white/70">Nó de Fibra</div>
-            </div>
-            <div class="rounded-xl bg-brasilink-dark/80 border border-rose-500/30 p-2">
-              <div class="text-base">👾</div>
-              <div class="font-bold text-rose-400">-15 pts</div>
-              <div class="text-white/70">Bug / Glitch</div>
-            </div>
-          </div>
-
-          <button type="submit"
-            class="w-full py-4 rounded-2xl bg-gradient-to-r from-brasilink-vibrant via-brasilink-magenta to-brasilink-vibrant bg-[length:200%_auto] hover:bg-right text-white font-display font-bold text-lg tracking-wide shadow-xl btn-pulse transition-all duration-300 active:scale-95 flex items-center justify-center gap-2">
-            <span>COMEÇAR VOO!</span>
-            <span>🚀</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- Slogan no rodapé da tela inicial -->
-      <p class="text-center text-xs font-bold tracking-wider text-brasilink-lilac/80 uppercase">
-        “CONECTAR POR DENTRO. FAZER CRESCER POR FORA.”
-      </p>
-    </section>
-
-    <!-- TELA 1B: ARENA DE JOGO (HTML5 CANVAS 25 SEGUNDOS) -->
-    <section id="gameplayScreen" class="hidden w-full flex-col">
-      <!-- Barra Superior (HUD) -->
-      <div class="rounded-2xl bg-brasilink-deeper/95 border border-brasilink-lilac/30 px-4 py-2.5 mb-2.5 flex items-center justify-between shadow-lg">
-        <div>
-          <span class="text-[10px] uppercase tracking-wider text-brasilink-lilac block">Pontuação</span>
-          <span id="hudScore" class="font-display text-2xl font-bold text-white">0</span>
-        </div>
-
-        <!-- Selo de Combo / Trait dinâmico -->
-        <div id="hudTraitBadge" class="px-3 py-1 rounded-full bg-brasilink-vibrant/40 border border-brasilink-lilac/40 text-xs font-bold text-brasilink-pink tracking-wide transition-transform">
-          VOO INICIADO!
-        </div>
-
-        <div class="text-right">
-          <span class="text-[10px] uppercase tracking-wider text-brasilink-lilac block">Tempo</span>
-          <span id="hudTimer" class="font-display text-2xl font-bold text-brasilink-pink">25.0s</span>
-        </div>
-      </div>
-
-      <!-- Container Responsivo do Canvas -->
-      <div id="canvasWrapper" class="relative w-full h-[64vh] min-h-[380px] max-h-[560px] rounded-3xl overflow-hidden border-2 border-brasilink-lilac/40 bg-brasilink-deeper shadow-2xl">
-        <canvas id="gameCanvas"></canvas>
-
-        <!-- Dica flutuante nos primeiros 3 segundos -->
-        <div id="touchHintOverlay" class="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center transition-opacity duration-500">
-          <div class="px-4 py-2 rounded-full bg-brasilink-dark/90 border border-brasilink-pink/50 text-xs font-semibold text-white shadow-lg">
-            👆 Arraste o dedo na tela para guiar o Beija-flor!
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TELA 1C: RESULTADO, CARTÃO VIP & TOP 5 -->
-    <section id="resultScreen" class="hidden w-full space-y-4">
-      <!-- Canvas de Confete sobreposto -->
-      <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
-
-      <!-- Cartão VIP Personalizado (Pronto para Print / Screenshot) -->
-      <div id="vipBadgeCard" class="rounded-3xl bg-gradient-to-br from-brasilink-deeper via-brasilink-dark to-brasilink-vibrant/40 border-2 border-brasilink-pink/60 p-5 shadow-2xl relative overflow-hidden">
-        <!-- Linhas de rede decorativas -->
-        <div class="flex items-center justify-between border-b border-brasilink-lilac/25 pb-3 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-brasilink-pink"></span>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-brasilink-lilac">DNA DA TI • BRASILINK 2026</span>
-          </div>
-          <span id="resultTraitTag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brasilink-magenta text-white">
-            CONECTOR NATO
-          </span>
-        </div>
-
-        <div class="flex items-center gap-4">
-          <div class="w-20 h-20 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-lg border-2 border-brasilink-lilac">
-            <svg viewBox="0 0 120 100" class="w-full h-full">
-              <polygon points="46,46 8,16 32,48 14,60" fill="#B892FF" />
-              <polygon points="56,42 74,8 64,46" fill="#C7A8FF" />
-              <polygon points="58,44 84,5 68,48" fill="#8E54E9" />
-              <polygon points="44,50 68,46 74,64 52,70 36,60" fill="#6A26CD" />
-              <polygon points="44,62 20,90 50,70" fill="#28114B" />
-              <polygon points="38,58 16,75 44,64" fill="#4A1796" />
-              <circle cx="72" cy="46" r="10.5" fill="#28114B" />
-              <circle cx="74.5" cy="44" r="2.7" fill="#FFFFFF" />
-              <polygon points="81,43 114,36 82,49" fill="#D81B60" />
-              <circle cx="22" cy="12" r="3.8" fill="#F48FB1" />
-              <circle cx="94" cy="13" r="3.8" fill="#F48FB1" />
-              <circle cx="98" cy="76" r="3.8" fill="#F48FB1" />
-            </svg>
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <p class="text-xs text-brasilink-pink font-semibold">Conectado(a) pela TI Brasilink 2026</p>
-            <h2 id="resultPlayerName" class="font-display text-xl sm:text-2xl font-bold text-white truncate">Jogador</h2>
-            <p id="resultPlayerDept" class="text-xs font-medium text-brasilink-lilac">Área</p>
-          </div>
-        </div>
-
-        <!-- Métricas da Partida -->
-        <div class="grid grid-cols-3 gap-2 my-4 text-center">
-          <div class="rounded-2xl bg-brasilink-deeper/80 border border-brasilink-lilac/25 p-2.5">
-            <span class="text-[10px] uppercase text-brasilink-lilac block">Pontuação</span>
-            <span id="resultFinalScore" class="font-display text-2xl font-bold text-white">0</span>
-          </div>
-          <div class="rounded-2xl bg-brasilink-deeper/80 border border-brasilink-lilac/25 p-2.5">
-            <span class="text-[10px] uppercase text-brasilink-lilac block">Flores</span>
-            <span id="resultFlowersCount" class="font-display text-xl font-bold text-brasilink-pink">0</span>
-          </div>
-          <div class="rounded-2xl bg-brasilink-deeper/80 border border-brasilink-lilac/25 p-2.5">
-            <span class="text-[10px] uppercase text-brasilink-lilac block">Fibras</span>
-            <span id="resultNodesCount" class="font-display text-xl font-bold text-amber-300">0</span>
-          </div>
-        </div>
-
-        <div class="text-center pt-2 border-t border-brasilink-lilac/20">
-          <p class="text-[11px] font-bold tracking-wider text-white">
-            CONECTAR POR DENTRO. FAZER CRESCER POR FORA.
-          </p>
-          <p class="text-[10px] text-brasilink-lilac/80 mt-0.5">📸 Tire um print do seu cartão VIP!</p>
-        </div>
-      </div>
-
-      <!-- Botões de Ação -->
-      <div class="grid grid-cols-2 gap-3">
-        <button id="playAgainBtn" type="button"
-          class="py-3.5 px-4 rounded-2xl bg-brasilink-vibrant hover:bg-brasilink-magenta text-white font-display font-bold text-sm sm:text-base shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
-          <span>🔄</span>
-          <span>Jogar Novamente</span>
-        </button>
-        <button id="copyShareBtn" type="button"
-          class="py-3.5 px-4 rounded-2xl bg-brasilink-deeper hover:bg-brasilink-vibrant/40 border border-brasilink-lilac/40 text-white font-semibold text-sm sm:text-base shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
-          <span>📋</span>
-          <span id="copyShareLabel">Copiar Placar</span>
-        </button>
-      </div>
-
-      <!-- Prévia ao vivo do Top 5 no celular -->
-      <div class="rounded-3xl bg-brasilink-deeper/90 border border-brasilink-lilac/30 p-4 shadow-xl">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-brasilink-lilac flex items-center gap-1.5">
-            <span>🏆</span>
-            <span>Top 5 Ao Vivo no Telão</span>
-          </h3>
-          <span id="mobileTotalPlayers" class="text-xs text-brasilink-pink font-semibold">0 conectados</span>
-        </div>
-        <div id="mobileLeaderboardList" class="space-y-2 text-sm">
-          <p class="text-xs text-brasilink-lilac/70 text-center py-3">Carregando ranking ao vivo...</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- MODO 2: MODO TELÃO & QR CODE (PROJEÇÃO DE PALCO)                      -->
-  <!-- ===================================================================== -->
-  <main id="stageModeContainer" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-
-      <!-- PAINEL ESQUERDO / CENTRAL: QR CODE GIGANTE & CONVITE DE PALCO -->
-      <div class="lg:col-span-5 rounded-3xl bg-brasilink-deeper/95 border-2 border-brasilink-lilac/40 p-6 sm:p-8 shadow-2xl flex flex-col items-center justify-between text-center relative overflow-hidden">
-        <div class="absolute -top-20 -left-20 w-52 h-52 rounded-full bg-brasilink-vibrant/25 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-20 -right-20 w-52 h-52 rounded-full bg-brasilink-magenta/25 blur-3xl pointer-events-none"></div>
-
-        <!-- Topo com Mascote e Título -->
-        <div class="w-full">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brasilink-magenta/20 border border-brasilink-pink/40 text-brasilink-pink text-xs font-bold uppercase tracking-widest mb-3">
-            <span>DNA DA TI • ALL HANDS BRASILINK 2026</span>
-          </div>
-          <h1 class="font-display text-2xl sm:text-3xl xl:text-4xl font-bold text-white leading-tight">
-            Aponte a câmera do celular e conecte-se com a TI!
-          </h1>
-          <p class="text-sm text-brasilink-lilac mt-2">
-            Ajude o <strong class="text-white">Beija-flor da TI</strong> a polinizar a Brasilink em 25 segundos e coloque sua área no topo!
-          </p>
-        </div>
-
-        <!-- QR Code de Alto Contraste -->
-        <div class="my-5 flex flex-col items-center">
-          <div class="p-4 sm:p-5 bg-white rounded-3xl shadow-2xl border-4 border-brasilink-pink relative">
-            <div id="qrcodeContainer" class="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center"></div>
-          </div>
-
-          <!-- URL limpa e botão de copiar link -->
-          <div class="mt-3 flex items-center gap-2 bg-brasilink-dark/90 border border-brasilink-lilac/30 rounded-full px-3.5 py-1.5 max-w-full">
-            <span id="stagePlayerUrlText" class="text-xs text-brasilink-lilac truncate max-w-[210px] sm:max-w-[260px]"></span>
-            <button id="stageCopyUrlBtn" type="button" class="text-xs font-bold text-brasilink-pink hover:text-white shrink-0">
-              Copiar
-            </button>
-          </div>
-        </div>
-
-        <!-- Slogan Oficial & Botões de Controle de Palco -->
-        <div class="w-full space-y-3">
-          <div class="py-2.5 px-4 rounded-2xl bg-brasilink-vibrant/30 border border-brasilink-lilac/30">
-            <p class="font-display font-bold text-sm sm:text-base tracking-wide text-white">
-              CONECTAR POR DENTRO. FAZER CRESCER POR FORA.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button id="simulatePlayerBtn" type="button"
-              class="px-3.5 py-2 rounded-xl bg-brasilink-vibrant/50 hover:bg-brasilink-vibrant border border-brasilink-lilac/40 text-xs font-semibold text-white transition active:scale-95">
-              ⚡ Simular Jogador (Teste)
-            </button>
-            <button id="openResetModalBtn" type="button"
-              class="px-3.5 py-2 rounded-xl bg-rose-600/30 hover:bg-rose-600/60 border border-rose-400/40 text-xs font-semibold text-rose-200 transition active:scale-95">
-              🗑️ Nova Rodada (Limpar Placar)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- PAINEL DIREITO: PLACARES EM TEMPO REAL (TOP 5 + GUERRA DAS ÁREAS) -->
-      <div class="lg:col-span-7 flex flex-col gap-6">
-
-        <!-- Card 1: Top 5 Jogadores (Pódio Relâmpago) -->
-        <div class="rounded-3xl bg-brasilink-deeper/95 border border-brasilink-lilac/35 p-6 shadow-2xl flex-1">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-brasilink-magenta/25 border border-brasilink-pink/40 flex items-center justify-center text-xl">
-                🏆
-              </div>
-              <div>
-                <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Top 5 Polinizadores</h2>
-                <p class="text-xs text-brasilink-lilac">Ranking individual atualizado em tempo real</p>
-              </div>
-            </div>
-            <div class="px-3.5 py-1.5 rounded-full bg-brasilink-vibrant/40 border border-brasilink-lilac/30 text-xs sm:text-sm font-bold text-white">
-              <span id="stageTotalPlayersCount">0</span> conectados
-            </div>
-          </div>
-
-          <div id="stageTop5List" class="space-y-2.5">
-            <!-- Preenchido dinamicamente via JS -->
-            <div class="rounded-2xl bg-brasilink-dark/60 border border-dashed border-brasilink-lilac/30 p-6 text-center text-brasilink-lilac text-sm">
-              Aguardando os primeiros voos da plateia... Escaneie o QR Code ao lado!
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 2: Placar por Área (Soma de pontos por departamento) -->
-        <div class="rounded-3xl bg-brasilink-deeper/95 border border-brasilink-lilac/35 p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-brasilink-vibrant/35 border border-brasilink-lilac/40 flex items-center justify-center text-xl">
-                🌐
-              </div>
-              <div>
-                <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Placar por Área Brasilink</h2>
-                <p class="text-xs text-brasilink-lilac">Soma de conexões de cada equipe no evento</p>
-              </div>
-            </div>
-          </div>
-
-          <div id="stageDepartmentScores" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Preenchido dinamicamente via JS -->
-          </div>
-        </div>
-
-      </div>
+  <!-- TELA DE RESULTADO (MOBILE) -->
+  <div id="result-screen" class="screen">
+    <div class="vip-card">
+      <h2>DNA TI Brasilink 2026</h2>
+      <p style="margin:0; font-size:14px; color:var(--lilas);">VOCÊ FOI CONECTADO(A)</p>
+      <h1 id="finalScoreDisplay">0</h1>
+      <p style="margin:0; font-weight:bold;" id="jogadorInfo">Nome - Área</p>
     </div>
-  </main>
+    <p style="color:var(--lilas);">Tire um print! Seu placar já está no telão.</p>
+    <button onclick="window.location.reload()" style="background-color: var(--roxo-vibrante);">Jogar Novamente</button>
+  </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL CUSTOMIZADO DE CONFIRMAÇÃO (Sem uso de window.confirm / alert)  -->
-  <!-- ===================================================================== -->
-  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-brasilink-deeper border-2 border-brasilink-pink/60 p-6 shadow-2xl text-center space-y-4">
-      <div class="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-3xl flex items-center justify-center mx-auto">
-        ⚠️
+  <!-- TELA DO TELÃO (PALCO) -->
+  <div id="telao-screen" class="screen">
+    <h1 style="color: var(--roxo-escuro); font-size: 40px; margin-bottom: 10px;">DNA DA TI BRASILINK</h1>
+    <p style="color: var(--roxo-vibrante); font-size: 24px; font-weight: bold; margin-bottom: 40px;">Conectar por dentro. Fazer crescer por fora.</p>
+    
+    <div class="telao-header">
+      <div class="qr-box">
+        <h3 style="margin-bottom: 15px; color: var(--roxo-escuro);">Leia para jogar:</h3>
+        <img id="qrImage" src="" alt="QR Code" />
       </div>
-      <h3 class="font-display text-xl font-bold text-white">Iniciar Nova Rodada?</h3>
-      <p class="text-sm text-brasilink-lilac">
-        Isso vai zerar todos os pontos do <strong class="text-white">Top 5</strong> e do <strong class="text-white">Placar por Área</strong> para começar uma rodada limpa no palco.
-      </p>
-      <div class="grid grid-cols-2 gap-3 pt-2">
-        <button id="cancelResetBtn" type="button"
-          class="py-3 px-4 rounded-2xl bg-brasilink-dark hover:bg-brasilink-vibrant/30 border border-brasilink-lilac/30 text-white font-semibold text-sm transition">
-          Cancelar
-        </button>
-        <button id="confirmResetBtn" type="button"
-          class="py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg transition">
-          Sim, Zerar Placar
-        </button>
+      
+      <div class="ranking-box">
+        <h2>Top 5 Conectados Ao Vivo</h2>
+        <div id="placar-lista">
+          <div class="placar-item" style="justify-content:center; color:#888;">Aguardando jogadores...</div>
+        </div>
+        <button onclick="zerarPlacar()" style="margin-top:20px; background:var(--roxo-escuro); max-width:200px;">Zerar Placar (Ensaio)</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Flutuante para Feedbacks Rápidos -->
-  <div id="toastNotification" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-brasilink-vibrant border border-brasilink-pink text-white text-xs sm:text-sm font-semibold shadow-2xl">
-    Mensagem
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- LÓGICA DA APLICAÇÃO (FIREBASE + ÁUDIO + CANVAS GAME + TELÃO)          -->
-  <!-- ===================================================================== -->
+  <!-- FIREBASE CONFIG E LÓGICA -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      getDocs,
-      deleteDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-    // =========================================================================
-    // 1. CONFIGURAÇÃO DE ESTADO E VARIÁVEIS GLOBAIS
-    // =========================================================================
-    const DEPARTMENTS = [
-      { name: 'Comercial', icon: '🚀' },
-      { name: 'Operações', icon: '📡' },
-      { name: 'Financeiro', icon: '💎' },
-      { name: 'Sucesso & MKT', icon: '📣' },
-      { name: 'Administrativo', icon: '📋' },
-      { name: 'TI', icon: '💜' }
-    ];
-
-    const appState = {
-      isStageMode: false,
-      soundEnabled: true,
-      playerName: '',
-      playerDept: '',
-      lastScore: 0,
-      lastFlowers: 0,
-      lastNodes: 0,
-      allScores: [], // Lista em memória sincronizada com Firestore / BroadcastChannel
-      firebaseReady: false,
-      user: null
+    const firebaseConfig = {
+      apiKey: "AIzaSyCxDFT_9rKsCaoIldyVIQrz08zzGQCEvpA",
+      authDomain: "dna-tia.firebaseapp.com",
+      databaseURL: "https://dna-tia-default-rtdb.firebaseio.com", 
+      projectId: "dna-tia",
+      storageBucket: "dna-tia.firebasestorage.app",
+      messagingSenderId: "248594478199",
+      appId: "1:248594478199:web:925e8174acde249f8a0272"
     };
 
-    // Canal de sincronização entre abas no mesmo navegador (fallback local imediato)
-    const localSyncChannel = typeof BroadcastChannel !== 'undefined'
-      ? new BroadcastChannel('brasilink_dna_ti_2026')
-      : null;
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-    // Instâncias Firebase
-    let db = null;
-    let auth = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'brasilink-dna-ti-2026';
+    // FUNÇÃO GLOBAL PARA SALVAR
+    window.salvarScoreFirebase = function(nome, area, pontos) {
+      const placarRef = ref(db, 'placar');
+      push(placarRef, { nome, area, pontos, tempo: Date.now() });
+    };
 
-    // =========================================================================
-    // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API - ZERO URLS EXTERNAS)
-    // =========================================================================
-    class SoundEffects {
-      constructor() {
-        this.ctx = null;
+    // FUNÇÃO GLOBAL PARA ZERAR PLACAR DO TELÃO
+    window.zerarPlacar = function() {
+      if(confirm("Tem certeza que deseja zerar os pontos do telão?")) {
+        remove(ref(db, 'placar'));
       }
+    };
 
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+    // LÓGICA DO TELÃO
+    const isTelao = window.location.search.includes('telao=1');
+    if (isTelao) {
+      document.getElementById('login-screen').classList.remove('active');
+      document.getElementById('telao-screen').classList.add('active');
+      document.querySelector('.btn-telao').style.display = 'none';
+      
+      // Gera QR Code Automático apontando para o link principal sem o "?telao=1"
+      const urlBase = window.location.href.split('?')[0];
+      document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(urlBase)}`;
+
+      // Ouve o Firebase ao vivo
+      const placarRef = ref(db, 'placar');
+      onValue(placarRef, (snapshot) => {
+        const dados = snapshot.val();
+        const listaDiv = document.getElementById('placar-lista');
+        listaDiv.innerHTML = '';
+        
+        if (!dados) {
+          listaDiv.innerHTML = '<div class="placar-item" style="justify-content:center; color:#888;">Aguardando jogadores...</div>';
+          return;
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-      }
 
-      playTone(freq, type, duration, gainVal = 0.14, delay = 0) {
-        if (!appState.soundEnabled) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime + delay;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-
-        gain.gain.setValueAtTime(gainVal, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + duration);
-      }
-
-      playFlower() {
-        // Acorde suave e brilhante
-        this.playTone(587.33, 'sine', 0.16, 0.13, 0);     // D5
-        this.playTone(880.00, 'triangle', 0.22, 0.11, 0.05); // A5
-      }
-
-      playFiberNode() {
-        // Sequência rápida ascendente de alta energia
-        this.playTone(523.25, 'sine', 0.12, 0.14, 0);     // C5
-        this.playTone(659.25, 'sine', 0.12, 0.14, 0.05);  // E5
-        this.playTone(1046.50, 'triangle', 0.25, 0.15, 0.10); // C6
-      }
-
-      playBugHit() {
-        // Zumbido grave de glitch
-        this.playTone(145, 'sawtooth', 0.22, 0.16, 0);
-        this.playTone(110, 'square', 0.24, 0.12, 0.06);
-      }
-
-      playStart() {
-        this.playTone(440, 'triangle', 0.14, 0.14, 0);
-        this.playTone(659.25, 'triangle', 0.22, 0.16, 0.09);
-      }
-
-      playFinish() {
-        // Fanfarra de encerramento
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((n, idx) => {
-          this.playTone(n, 'triangle', 0.28, 0.15, idx * 0.09);
+        // Transforma o objeto em array, ordena por pontos e pega os Top 5
+        const placarArray = Object.values(dados).sort((a, b) => b.pontos - a.pontos).slice(0, 5);
+        
+        placarArray.forEach((jogador, index) => {
+          listaDiv.innerHTML += `
+            <div class="placar-item">
+              <span>#${index + 1} ${jogador.nome} <span style="font-size:14px; color:#888; font-weight:normal;">(${jogador.area})</span></span>
+              <span style="color: var(--rosa);">${jogador.pontos} pts</span>
+            </div>
+          `;
         });
-      }
+      });
     }
+  </script>
 
-    const sfx = new SoundEffects();
+  <!-- ENGINE DO JOGO (CANVAS) -->
+  <script>
+    let player = { nome: '', area: '', x: 200, y: 300, size: 20, points: 0 };
+    let scoreDisplay = document.getElementById('scoreDisplay');
+    let timeDisplay = document.getElementById('timeDisplay');
+    let gameInterval, spawnInterval, timerInterval;
+    let items = [];
+    let timeLeft = 25;
+    let gameActive = false;
 
-    // =========================================================================
-    // 3. INICIALIZAÇÃO DO FIREBASE (AUTH PRIMEIRO + PATHS ESTRITOS)
-    // =========================================================================
-    async function initRealtimeBackend() {
-      const statusText = document.getElementById('syncStatusText');
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
-          // REGRA 3: Autenticar ANTES de qualquer consulta ao Firestore
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-
-          appState.user = auth.currentUser;
-          appState.firebaseReady = true;
-          if (statusText) statusText.textContent = 'Ao Vivo • Nuvem';
-
-          subscribeToScores();
-        } else {
-          // Fallback gracioso caso o arquivo seja aberto offline sem config injetada
-          if (statusText) statusText.textContent = 'Modo Local Ativo';
-          setupLocalChannelFallback();
-        }
-      } catch (err) {
-        console.error('Erro ao inicializar Firebase, usando fallback local:', err);
-        if (statusText) statusText.textContent = 'Modo Local Ativo';
-        setupLocalChannelFallback();
-      }
-    }
-
-    function getScoresCollectionRef() {
-      // REGRA 1: Caminho público estrito /artifacts/{appId}/public/data/{collectionName}
-      return collection(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores');
-    }
-
-    function subscribeToScores() {
-      if (!appState.firebaseReady || !appState.user) return;
-      const colRef = getScoresCollectionRef();
-
-      // REGRA 2: Consulta simples sem orderBy/where composto; ordenação feita em memória
-      onSnapshot(
-        colRef,
-        (snapshot) => {
-          const items = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (data && typeof data.score === 'number') {
-              items.push({ id: docSnap.id, ...data });
-            }
-          });
-          appState.allScores = items;
-          renderAllLeaderboards();
-        },
-        (error) => {
-          console.error('Erro no listener do placar:', error);
-        }
-      );
-    }
-
-    function setupLocalChannelFallback() {
-      renderAllLeaderboards();
-      if (localSyncChannel) {
-        localSyncChannel.onmessage = (event) => {
-          if (event.data?.type === 'SYNC_SCORES') {
-            appState.allScores = event.data.scores || [];
-            renderAllLeaderboards();
-          }
-        };
-      }
-    }
-
-    function buildPlayerDocId(name, dept) {
-      const clean = `${name}_${dept}`
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '');
-      return clean || `jogador_${Date.now()}`;
-    }
-
-    async function savePlayerScore(name, dept, score, flowers, nodes) {
-      const docId = buildPlayerDocId(name, dept);
-      const existing = appState.allScores.find((item) => item.id === docId);
-
-      // Mantém a maior pontuação do jogador caso ele jogue mais de uma vez
-      const bestScore = existing ? Math.max(existing.score, score) : score;
-      const bestFlowers = existing ? Math.max(existing.flowers || 0, flowers) : flowers;
-      const bestNodes = existing ? Math.max(existing.nodes || 0, nodes) : nodes;
-
-      const payload = {
-        name: name.trim(),
-        dept,
-        score: bestScore,
-        flowers: bestFlowers,
-        nodes: bestNodes,
-        updatedAt: Date.now()
-      };
-
-      // Atualiza imediatamente em memória para resposta instantânea na tela
-      const idx = appState.allScores.findIndex((item) => item.id === docId);
-      if (idx >= 0) {
-        appState.allScores[idx] = { id: docId, ...payload };
-      } else {
-        appState.allScores.push({ id: docId, ...payload });
-      }
-      renderAllLeaderboards();
-
-      if (localSyncChannel) {
-        localSyncChannel.postMessage({ type: 'SYNC_SCORES', scores: appState.allScores });
-      }
-
-      if (appState.firebaseReady && appState.user) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores', docId);
-          await setDoc(docRef, payload);
-        } catch (err) {
-          console.error('Erro ao salvar pontuação no Firestore:', err);
-        }
-      }
-    }
-
-    async function resetAllScores() {
-      appState.allScores = [];
-      renderAllLeaderboards();
-
-      if (localSyncChannel) {
-        localSyncChannel.postMessage({ type: 'SYNC_SCORES', scores: [] });
-      }
-
-      if (appState.firebaseReady && appState.user) {
-        try {
-          const colRef = getScoresCollectionRef();
-          const snap = await getDocs(colRef);
-          const deletions = [];
-          snap.forEach((docSnap) => {
-            deletions.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'polinizacao_scores', docSnap.id)));
-          });
-          await Promise.all(deletions);
-        } catch (err) {
-          console.error('Erro ao limpar placar no Firestore:', err);
-        }
-      }
-    }
-
-    // =========================================================================
-    // 4. RENDERIZAÇÃO DOS PLACARES (TOP 5 & PLACAR POR ÁREA)
-    // =========================================================================
-    function renderAllLeaderboards() {
-      const sorted = [...appState.allScores].sort((a, b) => b.score - a.score || a.updatedAt - b.updatedAt);
-      const top5 = sorted.slice(0, 5);
-      const totalPlayers = sorted.length;
-
-      // Atualiza contadores
-      const mobileCountEl = document.getElementById('mobileTotalPlayers');
-      const stageCountEl = document.getElementById('stageTotalPlayersCount');
-      if (mobileCountEl) mobileCountEl.textContent = `${totalPlayers} ${totalPlayers === 1 ? 'conectado' : 'conectados'}`;
-      if (stageCountEl) stageCountEl.textContent = totalPlayers;
-
-      // 4A. Renderiza Top 5 no Modo Celular
-      const mobileListEl = document.getElementById('mobileLeaderboardList');
-      if (mobileListEl) {
-        if (top5.length === 0) {
-          mobileListEl.innerHTML = `<p class="text-xs text-brasilink-lilac/70 text-center py-3">Seja o primeiro a marcar pontos!</p>`;
-        } else {
-          mobileListEl.innerHTML = top5.map((player, index) => {
-            const medals = ['🥇', '🥈', '🥉', '4º', '5º'];
-            const isCurrent = player.name.toLowerCase() === appState.playerName.toLowerCase() && player.dept === appState.playerDept;
-            return `
-              <div class="flex items-center justify-between px-3 py-2 rounded-xl ${isCurrent ? 'bg-brasilink-magenta/30 border border-brasilink-pink' : 'bg-brasilink-dark/70 border border-brasilink-lilac/20'}">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="font-display font-bold text-sm w-6 text-center shrink-0">${medals[index]}</span>
-                  <div class="truncate">
-                    <p class="font-semibold text-white text-xs sm:text-sm truncate">${escapeHtml(player.name)}</p>
-                    <p class="text-[10px] text-brasilink-lilac">${escapeHtml(player.dept)}</p>
-                  </div>
-                </div>
-                <span class="font-display font-bold text-sm text-brasilink-pink shrink-0 ml-2">${player.score} pts</span>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      // 4B. Renderiza Top 5 no Modo Telão (Palco)
-      const stageTop5El = document.getElementById('stageTop5List');
-      if (stageTop5El) {
-        if (top5.length === 0) {
-          stageTop5El.innerHTML = `
-            <div class="rounded-2xl bg-brasilink-dark/60 border border-dashed border-brasilink-lilac/30 p-8 text-center text-brasilink-lilac text-base">
-              Aguardando os primeiros voos da plateia... Escaneie o QR Code ao lado!
-            </div>
-          `;
-        } else {
-          stageTop5El.innerHTML = top5.map((player, index) => {
-            const medals = ['🥇', '🥈', '🥉', '4º', '5º'];
-            const rowStyles = [
-              'bg-gradient-to-r from-amber-500/25 via-brasilink-vibrant/35 to-brasilink-dark border-amber-400/60',
-              'bg-gradient-to-r from-slate-300/20 via-brasilink-vibrant/25 to-brasilink-dark border-slate-300/40',
-              'bg-gradient-to-r from-amber-700/25 via-brasilink-vibrant/20 to-brasilink-dark border-amber-600/40',
-              'bg-brasilink-dark/80 border-brasilink-lilac/25',
-              'bg-brasilink-dark/80 border-brasilink-lilac/25'
-            ];
-            return `
-              <div class="flex items-center justify-between px-4 py-3 rounded-2xl border ${rowStyles[index]} transition-all">
-                <div class="flex items-center gap-3.5 min-w-0">
-                  <span class="font-display font-bold text-xl sm:text-2xl w-8 text-center shrink-0">${medals[index]}</span>
-                  <div class="min-w-0">
-                    <p class="font-display font-bold text-base sm:text-lg text-white truncate">${escapeHtml(player.name)}</p>
-                    <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brasilink-vibrant/40 text-brasilink-lilac">
-                      ${escapeHtml(player.dept)}
-                    </span>
-                  </div>
-                </div>
-                <div class="text-right shrink-0 ml-3">
-                  <span class="font-display font-bold text-xl sm:text-2xl text-brasilink-pink">${player.score}</span>
-                  <span class="text-xs text-brasilink-lilac block -mt-1">pontos</span>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      // 4C. Renderiza Placar Agregado por Área (Guerra dos Setores)
-      const deptContainer = document.getElementById('stageDepartmentScores');
-      if (deptContainer) {
-        const deptTotals = DEPARTMENTS.map((d) => {
-          const members = sorted.filter((p) => p.dept === d.name);
-          const totalPts = members.reduce((sum, p) => sum + p.score, 0);
-          return {
-            ...d,
-            totalPts,
-            count: members.length
-          };
-        }).sort((a, b) => b.totalPts - a.totalPts);
-
-        const maxDeptPts = Math.max(100, ...deptTotals.map((d) => d.totalPts));
-
-        deptContainer.innerHTML = deptTotals.map((d, idx) => {
-          const pct = Math.min(100, Math.round((d.totalPts / maxDeptPts) * 100));
-          const isLeader = idx === 0 && d.totalPts > 0;
-          return `
-            <div class="rounded-2xl p-3.5 border ${isLeader ? 'bg-brasilink-vibrant/30 border-brasilink-pink' : 'bg-brasilink-dark/75 border-brasilink-lilac/25'}">
-              <div class="flex items-center justify-between mb-1.5">
-                <div class="flex items-center gap-2">
-                  <span class="text-lg">${d.icon}</span>
-                  <span class="font-display font-bold text-sm sm:text-base text-white">${d.name}</span>
-                  ${isLeader ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brasilink-magenta text-white">LÍDER</span>' : ''}
-                </div>
-                <span class="font-display font-bold text-base text-brasilink-pink">${d.totalPts} pts</span>
-              </div>
-              <div class="w-full h-2.5 rounded-full bg-brasilink-deeper overflow-hidden mb-1">
-                <div class="h-full rounded-full bg-gradient-to-r from-brasilink-vibrant to-brasilink-magenta transition-all duration-500" style="width: ${pct}%"></div>
-              </div>
-              <p class="text-[11px] text-brasilink-lilac">${d.count} ${d.count === 1 ? 'participante' : 'participantes'}</p>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    // =========================================================================
-    // 5. MOTOR DO JOGO HTML5 CANVAS: "POLINIZAÇÃO RELÂMPAGO" (25 SEGUNDOS)
-    // =========================================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    const game = {
-      running: false,
-      duration: 25.0,
-      timeLeft: 25.0,
-      score: 0,
-      flowersCollected: 0,
-      nodesCollected: 0,
-      combo: 0,
-      lastTime: 0,
-      spawnTimer: 0,
-      shakeTime: 0,
-      flashAlpha: 0,
-      flashColor: '#D81B60',
-      width: 360,
-      height: 520,
-      bird: {
-        x: 180,
-        y: 380,
-        targetX: 180,
-        targetY: 380,
-        radius: 24,
-        wingPhase: 0,
-        tilt: 0
-      },
-      items: [],
-      particles: [],
-      floatingTexts: [],
-      bgNodes: []
-    };
-
-    function resizeGameCanvas() {
-      const wrapper = document.getElementById('canvasWrapper');
-      if (!wrapper) return;
-      const rect = wrapper.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      game.width = rect.width || 360;
-      game.height = rect.height || 480;
-
-      canvas.width = game.width * dpr;
-      canvas.height = game.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Mantém o beija-flor dentro dos limites após redimensionar
-      game.bird.x = Math.max(30, Math.min(game.width - 30, game.bird.x));
-      game.bird.y = Math.max(40, Math.min(game.height - 40, game.bird.y));
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+      player.x = canvas.width / 2;
+      player.y = canvas.height - 50;
     }
 
-    window.addEventListener('resize', resizeGameCanvas);
-
-    // Controles Touch, Mouse e Teclado
-    function updatePointerTarget(clientX, clientY, isTouch = false) {
-      if (!game.running) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      // No toque mobile, desloca ligeiramente acima do dedo para visibilidade perfeita
-      const y = clientY - rect.top - (isTouch ? 34 : 0);
-
-      game.bird.targetX = Math.max(28, Math.min(game.width - 28, x));
-      game.bird.targetY = Math.max(36, Math.min(game.height - 36, y));
-    }
-
-    canvas.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      if (e.touches.length > 0) {
-        updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY, true);
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      if (e.touches.length > 0) {
-        updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY, true);
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('mousemove', (e) => {
-      updatePointerTarget(e.clientX, e.clientY, false);
-    });
-
-    const keysPressed = {};
-    window.addEventListener('keydown', (e) => {
-      keysPressed[e.key] = true;
-    });
-    window.addEventListener('keyup', (e) => {
-      keysPressed[e.key] = false;
-    });
-
-    function startPolinizacaoGame() {
-      sfx.init();
-      sfx.playStart();
-
-      showPlayerSubscreen('gameplay');
-      resizeGameCanvas();
-
-      game.running = true;
-      game.timeLeft = game.duration;
-      game.score = 0;
-      game.flowersCollected = 0;
-      game.nodesCollected = 0;
-      game.combo = 0;
-      game.spawnTimer = 0;
-      game.shakeTime = 0;
-      game.flashAlpha = 0;
-      game.items = [];
-      game.particles = [];
-      game.floatingTexts = [];
-
-      game.bird.x = game.width / 2;
-      game.bird.y = game.height * 0.72;
-      game.bird.targetX = game.bird.x;
-      game.bird.targetY = game.bird.y;
-
-      // Nós decorativos de fundo (estilo bandeira TI)
-      game.bgNodes = Array.from({ length: 14 }, () => ({
-        x: Math.random() * game.width,
-        y: Math.random() * game.height,
-        r: 2 + Math.random() * 2.5,
-        speed: 18 + Math.random() * 24
-      }));
-
-      // Exibe dica de toque por 3.2 segundos
-      const hintEl = document.getElementById('touchHintOverlay');
-      if (hintEl) {
-        hintEl.style.opacity = '1';
-        setTimeout(() => {
-          hintEl.style.opacity = '0';
-        }, 3200);
-      }
-
-      updateHudDisplay();
-      game.lastTime = performance.now();
-      requestAnimationFrame(gameLoop);
-    }
-
-    function spawnEntity() {
-      const progress = 1 - (game.timeLeft / game.duration); // 0 -> 1 ao longo dos 25s
-      const roll = Math.random();
-      let type = 'flower';
-
-      // Distribuição equilibrada: ~55% Flores (+10), ~22% Nós de Fibra (+25), ~23% Bugs (-15)
-      if (roll < 0.23 + progress * 0.08) {
-        type = 'bug';
-      } else if (roll < 0.45) {
-        type = 'node';
-      }
-
-      const margin = 34;
-      const x = margin + Math.random() * (game.width - margin * 2);
-      const baseSpeed = 145 + progress * 115;
-
-      game.items.push({
-        type,
-        x,
-        y: -28,
-        radius: type === 'node' ? 20 : 19,
-        vy: baseSpeed + Math.random() * 65,
-        vx: (Math.random() - 0.5) * 45,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 3.5,
-        colorVariant: Math.random() > 0.5 ? '#F48FB1' : '#B892FF'
-      });
-    }
-
-    function addParticles(x, y, color, count = 12) {
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const spd = 60 + Math.random() * 140;
-        game.particles.push({
-          x,
-          y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          life: 0.45 + Math.random() * 0.25,
-          maxLife: 0.7,
-          size: 3 + Math.random() * 3.5,
-          color
-        });
-      }
-    }
-
-    function addFloatingText(x, y, text, color) {
-      game.floatingTexts.push({
-        x,
-        y,
-        text,
-        color,
-        life: 0.85
-      });
-    }
-
-    function updateHudDisplay() {
-      const scoreEl = document.getElementById('hudScore');
-      const timerEl = document.getElementById('hudTimer');
-      if (scoreEl) scoreEl.textContent = game.score;
-      if (timerEl) {
-        timerEl.textContent = `${Math.max(0, game.timeLeft).toFixed(1)}s`;
-        if (game.timeLeft <= 5.0) {
-          timerEl.classList.add('text-rose-400', 'scale-110');
-        } else {
-          timerEl.classList.remove('text-rose-400', 'scale-110');
-        }
-      }
-    }
-
-    function setHudTraitBadge(label, highlight = false) {
-      const badge = document.getElementById('hudTraitBadge');
-      if (!badge) return;
-      badge.textContent = label;
-      if (highlight) {
-        badge.className = 'px-3 py-1 rounded-full bg-brasilink-magenta text-white text-xs font-extrabold tracking-wide scale-105 transition-transform shadow-md';
-      } else {
-        badge.className = 'px-3 py-1 rounded-full bg-brasilink-vibrant/40 border border-brasilink-lilac/40 text-xs font-bold text-brasilink-pink tracking-wide transition-transform';
-      }
-    }
-
-    function gameLoop(now) {
-      if (!game.running) return;
-
-      const dt = Math.min(0.05, (now - game.lastTime) / 1000);
-      game.lastTime = now;
-
-      // Atualiza cronômetro
-      game.timeLeft -= dt;
-      if (game.timeLeft <= 0) {
-        game.timeLeft = 0;
-        updateHudDisplay();
-        finishPolinizacaoGame();
+    function iniciarJogo() {
+      player.nome = document.getElementById('nome').value;
+      player.area = document.getElementById('area').value;
+      
+      if(!player.nome || !player.area) {
+        alert("Preencha seu nome e área para conectar!");
         return;
       }
 
-      // Teclado (setas / WASD) para teste no desktop
-      const keySpeed = 380 * dt;
-      if (keysPressed['ArrowLeft'] || keysPressed['a'] || keysPressed['A']) game.bird.targetX -= keySpeed;
-      if (keysPressed['ArrowRight'] || keysPressed['d'] || keysPressed['D']) game.bird.targetX += keySpeed;
-      if (keysPressed['ArrowUp'] || keysPressed['w'] || keysPressed['W']) game.bird.targetY -= keySpeed;
-      if (keysPressed['ArrowDown'] || keysPressed['s'] || keysPressed['S']) game.bird.targetY += keySpeed;
-      game.bird.targetX = Math.max(28, Math.min(game.width - 28, game.bird.targetX));
-      game.bird.targetY = Math.max(36, Math.min(game.height - 36, game.bird.targetY));
+      document.getElementById('login-screen').classList.remove('active');
+      document.getElementById('game-screen').classList.add('active');
+      
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      
+      // Controle por toque
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        player.x = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+        player.y = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+      });
 
-      // Movimento suave do Beija-flor
-      const dx = game.bird.targetX - game.bird.x;
-      const dy = game.bird.targetY - game.bird.y;
-      game.bird.x += dx * Math.min(1, dt * 16);
-      game.bird.y += dy * Math.min(1, dt * 16);
-      game.bird.tilt = Math.max(-0.35, Math.min(0.35, dx * 0.015));
-      game.bird.wingPhase += dt * 28;
+      gameActive = true;
+      gameInterval = requestAnimationFrame(gameLoop);
+      spawnInterval = setInterval(spawnItem, 400);
+      timerInterval = setInterval(updateTimer, 1000);
+    }
 
-      // Rastro luminoso das asas
-      if (Math.random() < 0.55) {
-        game.particles.push({
-          x: game.bird.x - 10 + (Math.random() - 0.5) * 10,
-          y: game.bird.y + 8,
-          vx: (Math.random() - 0.5) * 20,
-          vy: 45 + Math.random() * 35,
-          life: 0.35,
-          maxLife: 0.35,
-          size: 2.5,
-          color: Math.random() > 0.5 ? '#B892FF' : '#F48FB1'
-        });
+    function spawnItem() {
+      if(!gameActive) return;
+      const type = Math.random();
+      let color, points, speed, radius;
+      
+      if(type > 0.3) {
+        // Flor Positiva
+        color = '#D81B60'; // Rosa
+        points = 10;
+        speed = 3 + Math.random() * 3;
+        radius = 15;
+      } else {
+        // Bug Negativo
+        color = '#333333'; // Cinza escuro
+        points = -15;
+        speed = 5 + Math.random() * 4;
+        radius = 18;
       }
 
-      // Spawn dinâmico de itens
-      const progress = 1 - (game.timeLeft / game.duration);
-      const spawnInterval = Math.max(0.26, 0.52 - progress * 0.22);
-      game.spawnTimer += dt;
-      if (game.spawnTimer >= spawnInterval) {
-        game.spawnTimer = 0;
-        spawnEntity();
-      }
+      items.push({
+        x: Math.random() * (canvas.width - radius*2) + radius,
+        y: -30,
+        radius, color, points, speed
+      });
+    }
 
-      // Atualiza nós de fundo
-      for (const n of game.bgNodes) {
-        n.y += n.speed * dt;
-        if (n.y > game.height + 10) {
-          n.y = -10;
-          n.x = Math.random() * game.width;
+    function gameLoop() {
+      if(!gameActive) return;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Desenha Itens
+      for(let i = items.length - 1; i >= 0; i--) {
+        let item = items[i];
+        item.y += item.speed;
+        
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        
+        // Colisão
+        let dx = player.x - item.x;
+        let dy = player.y - item.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance < player.size + item.radius) {
+          player.points += item.points;
+          if(player.points < 0) player.points = 0;
+          scoreDisplay.innerText = player.points;
+          items.splice(i, 1);
+        } else if (item.y > canvas.height + item.radius) {
+          items.splice(i, 1);
         }
       }
+      
+      // Desenha Player (Beija-flor geométrico simplificado)
+      ctx.fillStyle = '#6A26CD'; // Roxo Vibrante
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y - player.size);
+      ctx.lineTo(player.x - player.size, player.y + player.size);
+      ctx.lineTo(player.x + player.size, player.y + player.size);
+      ctx.fill();
 
-      // Atualiza itens e checa colisões
-      const traits = ['⚡ ÁGIL! +25', '👁️ ATENTO! +25', '🔗 CONECTOR! +25'];
-      for (let i = game.items.length - 1; i >= 0; i--) {
-        const item = game.items[i];
-        item.y += item.vy * dt;
-        item.x += item.vx * dt;
-        item.angle += item.spin * dt;
-
-        // Rebate suavemente nas bordas laterais
-        if (item.x < 24 || item.x > game.width - 24) {
-          item.vx *= -1;
-        }
-
-        // Distância até o Beija-flor
-        const dist = Math.hypot(item.x - game.bird.x, item.y - game.bird.y);
-        if (dist < item.radius + game.bird.radius) {
-          if (item.type === 'flower') {
-            game.score += 10;
-            game.flowersCollected += 1;
-            game.combo += 1;
-            sfx.playFlower();
-            addParticles(item.x, item.y, item.colorVariant, 12);
-            addFloatingText(item.x, item.y - 10, '+10 🌸', '#F48FB1');
-            if (game.combo % 4 === 0) {
-              setHudTraitBadge(`COMBO x${game.combo} • ÁGIL!`, true);
-            }
-          } else if (item.type === 'node') {
-            game.score += 25;
-            game.nodesCollected += 1;
-            game.combo += 2;
-            sfx.playFiberNode();
-            addParticles(item.x, item.y, '#FFD166', 18);
-            const traitLabel = traits[(game.nodesCollected - 1) % traits.length];
-            addFloatingText(item.x, item.y - 12, traitLabel, '#FFD166');
-            setHudTraitBadge(traitLabel, true);
-          } else if (item.type === 'bug') {
-            game.score = Math.max(0, game.score - 15);
-            game.combo = 0;
-            game.shakeTime = 0.25;
-            game.flashAlpha = 0.35;
-            game.flashColor = '#FF3B5C';
-            sfx.playBugHit();
-            if (navigator.vibrate) {
-              try { navigator.vibrate(110); } catch (_) {}
-            }
-            addParticles(item.x, item.y, '#FF3B5C', 14);
-            addFloatingText(item.x, item.y - 10, '-15 BUG!', '#FF5C77');
-            setHudTraitBadge('DESVIE DOS BUGS!', false);
-          }
-
-          game.items.splice(i, 1);
-          continue;
-        }
-
-        if (item.y > game.height + 40) {
-          game.items.splice(i, 1);
-        }
-      }
-
-      // Atualiza partículas
-      for (let i = game.particles.length - 1; i >= 0; i--) {
-        const p = game.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        if (p.life <= 0) game.particles.splice(i, 1);
-      }
-
-      // Atualiza textos flutuantes
-      for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = game.floatingTexts[i];
-        ft.y -= 42 * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) game.floatingTexts.splice(i, 1);
-      }
-
-      if (game.shakeTime > 0) game.shakeTime -= dt;
-      if (game.flashAlpha > 0) game.flashAlpha = Math.max(0, game.flashAlpha - dt * 1.4);
-
-      updateHudDisplay();
-      renderGameCanvas();
       requestAnimationFrame(gameLoop);
     }
 
-    function renderGameCanvas() {
-      ctx.save();
-
-      // Tremor de tela ao bater num bug
-      if (game.shakeTime > 0) {
-        const mag = 7 * (game.shakeTime / 0.25);
-        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
-      }
-
-      // Fundo roxo profundo da identidade Brasilink
-      ctx.fillStyle = '#1B0A36';
-      ctx.fillRect(0, 0, game.width, game.height);
-
-      // Linhas de rede conectando nós ao fundo
-      ctx.strokeStyle = 'rgba(184, 146, 255, 0.12)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < game.bgNodes.length; i++) {
-        const a = game.bgNodes[i];
-        ctx.fillStyle = 'rgba(244, 143, 177, 0.25)';
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (let j = i + 1; j < game.bgNodes.length; j++) {
-          const b = game.bgNodes[j];
-          if (Math.hypot(a.x - b.x, a.y - b.y) < 110) {
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Desenha itens coletáveis e bugs
-      for (const item of game.items) {
-        ctx.save();
-        ctx.translate(item.x, item.y);
-
-        if (item.type === 'flower') {
-          ctx.rotate(item.angle);
-          // 5 pétalas geométricas estilo origami
-          for (let p = 0; p < 5; p++) {
-            ctx.rotate((Math.PI * 2) / 5);
-            ctx.fillStyle = item.colorVariant;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(-6, -13);
-            ctx.lineTo(0, -18);
-            ctx.lineTo(6, -13);
-            ctx.closePath();
-            ctx.fill();
-          }
-          // Miolo branco/roxo
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (item.type === 'node') {
-          // Nó de Fibra Dourado/Magenta de alta velocidade
-          ctx.rotate(item.angle);
-          ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, 19, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.fillStyle = '#FFD166';
-          ctx.beginPath();
-          ctx.moveTo(0, -14);
-          ctx.lineTo(12, 0);
-          ctx.lineTo(0, 14);
-          ctx.lineTo(-12, 0);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = '#28114B';
-          ctx.beginPath();
-          ctx.arc(0, 0, 4, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (item.type === 'bug') {
-          // Bug / Glitch vermelho
-          ctx.fillStyle = 'rgba(255, 59, 92, 0.25)';
-          ctx.beginPath();
-          ctx.arc(0, 0, 20, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#FF3B5C';
-          ctx.beginPath();
-          ctx.moveTo(0, -15);
-          ctx.lineTo(15, 12);
-          ctx.lineTo(-15, 12);
-          ctx.closePath();
-          ctx.fill();
-
-          // Ponto de exclamação branco
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(-1.8, -6, 3.6, 9);
-          ctx.fillRect(-1.8, 5.5, 3.6, 3.2);
-        }
-
-        ctx.restore();
-      }
-
-      // Desenha partículas
-      for (const p of game.particles) {
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      // Desenha o Mascote Beija-flor Geométrico no Canvas
-      drawHummingbirdOnCanvas(ctx, game.bird.x, game.bird.y, game.bird.tilt, game.bird.wingPhase);
-
-      // Desenha textos flutuantes (+10, ÁGIL! +25, -15 BUG!)
-      ctx.font = 'bold 15px "Space Grotesk", sans-serif';
-      ctx.textAlign = 'center';
-      for (const ft of game.floatingTexts) {
-        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-      }
-      ctx.globalAlpha = 1;
-
-      // Flash vermelho ao colidir com bug
-      if (game.flashAlpha > 0) {
-        ctx.fillStyle = `rgba(255, 59, 92, ${game.flashAlpha})`;
-        ctx.fillRect(0, 0, game.width, game.height);
-      }
-
-      ctx.restore();
-    }
-
-    function drawHummingbirdOnCanvas(ctx, x, y, tilt, wingPhase) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(tilt);
-
-      // Halo circular branco sutil (remete ao emblema da bandeira)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 27, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#B892FF';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Escala interna do desenho geométrico
-      ctx.scale(0.46, 0.46);
-      ctx.translate(-58, -50);
-
-      const flapOffset = Math.sin(wingPhase) * 9;
-
-      // Asa traseira lilás
-      ctx.fillStyle = '#B892FF';
-      ctx.beginPath();
-      ctx.moveTo(46, 46);
-      ctx.lineTo(8, 16 + flapOffset);
-      ctx.lineTo(32, 48);
-      ctx.lineTo(14, 60 + flapOffset * 0.5);
-      ctx.closePath();
-      ctx.fill();
-
-      // Asa superior em origami
-      ctx.fillStyle = '#8E54E9';
-      ctx.beginPath();
-      ctx.moveTo(58, 44);
-      ctx.lineTo(84, 5 + flapOffset);
-      ctx.lineTo(68, 48);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#C7A8FF';
-      ctx.beginPath();
-      ctx.moveTo(56, 42);
-      ctx.lineTo(74, 8 + flapOffset * 0.8);
-      ctx.lineTo(64, 46);
-      ctx.closePath();
-      ctx.fill();
-
-      // Cauda
-      ctx.fillStyle = '#28114B';
-      ctx.beginPath();
-      ctx.moveTo(44, 62);
-      ctx.lineTo(20, 90);
-      ctx.lineTo(50, 70);
-      ctx.closePath();
-      ctx.fill();
-
-      // Corpo geométrico roxo vibrante
-      ctx.fillStyle = '#6A26CD';
-      ctx.beginPath();
-      ctx.moveTo(44, 50);
-      ctx.lineTo(68, 46);
-      ctx.lineTo(74, 64);
-      ctx.lineTo(52, 70);
-      ctx.lineTo(36, 60);
-      ctx.closePath();
-      ctx.fill();
-
-      // Cabeça
-      ctx.fillStyle = '#28114B';
-      ctx.beginPath();
-      ctx.arc(72, 46, 10.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Olho
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(74.5, 44, 2.7, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Bico fino magenta
-      ctx.fillStyle = '#D81B60';
-      ctx.beginPath();
-      ctx.moveTo(81, 43);
-      ctx.lineTo(114, 36);
-      ctx.lineTo(82, 49);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function finishPolinizacaoGame() {
-      game.running = false;
-      sfx.playFinish();
-
-      appState.lastScore = game.score;
-      appState.lastFlowers = game.flowersCollected;
-      appState.lastNodes = game.nodesCollected;
-
-      // Preenche o Cartão VIP
-      document.getElementById('resultPlayerName').textContent = appState.playerName;
-      document.getElementById('resultPlayerDept').textContent = `Área: ${appState.playerDept}`;
-      document.getElementById('resultFinalScore').textContent = game.score;
-      document.getElementById('resultFlowersCount').textContent = game.flowersCollected;
-      document.getElementById('resultNodesCount').textContent = game.nodesCollected;
-
-      // Define selo de perfil conforme desempenho
-      let badgeTitle = 'CONECTOR NATO';
-      if (game.score >= 300) badgeTitle = 'MESTRE DA FIBRA ⚡';
-      else if (game.nodesCollected >= 4) badgeTitle = 'OLHAR ATENTO 👁️';
-      else if (game.flowersCollected >= 10) badgeTitle = 'VOO ÁGIL 🚀';
-      document.getElementById('resultTraitTag').textContent = badgeTitle;
-
-      showPlayerSubscreen('result');
-      launchCelebrationConfetti();
-
-      // Salva pontuação na nuvem / placar ao vivo
-      savePlayerScore(
-        appState.playerName,
-        appState.playerDept,
-        game.score,
-        game.flowersCollected,
-        game.nodesCollected
-      );
-    }
-
-    // =========================================================================
-    // 6. ANIMAÇÃO DE CONFETE NA TELA DE RESULTADO
-    // =========================================================================
-    function launchCelebrationConfetti() {
-      const cCanvas = document.getElementById('confettiCanvas');
-      if (!cCanvas) return;
-      const cCtx = cCanvas.getContext('2d');
-      cCanvas.width = window.innerWidth;
-      cCanvas.height = window.innerHeight;
-
-      const colors = ['#6A26CD', '#B892FF', '#D81B60', '#F48FB1', '#FFD166', '#FFFFFF'];
-      const pieces = Array.from({ length: 75 }, () => ({
-        x: Math.random() * cCanvas.width,
-        y: -20 - Math.random() * cCanvas.height * 0.5,
-        w: 6 + Math.random() * 6,
-        h: 10 + Math.random() * 8,
-        vy: 140 + Math.random() * 210,
-        vx: (Math.random() - 0.5) * 90,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 8,
-        color: colors[Math.floor(Math.random() * colors.length)]
-      }));
-
-      let start = performance.now();
-      function step(now) {
-        const elapsed = (now - start) / 1000;
-        if (elapsed > 3.2) {
-          cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
-          return;
-        }
-        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
-        const dt = 0.016;
-        for (const p of pieces) {
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.rot += p.vRot * dt;
-
-          cCtx.save();
-          cCtx.translate(p.x, p.y);
-          cCtx.rotate(p.rot);
-          cCtx.fillStyle = p.color;
-          cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          cCtx.restore();
-        }
-        requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    }
-
-    // =========================================================================
-    // 7. GERADOR DE QR CODE & CONTROLES DO MODO TELÃO
-    // =========================================================================
-    let qrCodeGenerated = false;
-
-    function getCleanPlayerUrl() {
-      // Remove ?telao=1 para que o celular abra diretamente no Modo Jogador
-      return window.location.href.split('?')[0].split('#')[0];
-    }
-
-    function ensureStageQrCode() {
-      const container = document.getElementById('qrcodeContainer');
-      const urlTextEl = document.getElementById('stagePlayerUrlText');
-      const cleanUrl = getCleanPlayerUrl();
-
-      if (urlTextEl) urlTextEl.textContent = cleanUrl;
-      if (!container || qrCodeGenerated) return;
-
-      container.innerHTML = '';
-      if (typeof QRCode !== 'undefined') {
-        new QRCode(container, {
-          text: cleanUrl,
-          width: 220,
-          height: 220,
-          colorDark: '#28114B',
-          colorLight: '#FFFFFF',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-        qrCodeGenerated = true;
+    function updateTimer() {
+      timeLeft--;
+      timeDisplay.innerText = timeLeft;
+      
+      if(timeLeft <= 0) {
+        gameActive = false;
+        clearInterval(spawnInterval);
+        clearInterval(timerInterval);
+        finalizarJogo();
       }
     }
 
-    // =========================================================================
-    // 8. NAVEGAÇÃO ENTRE TELAS E EVENTOS DE UI
-    // =========================================================================
-    function showPlayerSubscreen(screen) {
-      document.getElementById('welcomeScreen').classList.toggle('hidden', screen !== 'welcome');
-      document.getElementById('gameplayScreen').classList.toggle('hidden', screen !== 'gameplay');
-      document.getElementById('gameplayScreen').classList.toggle('flex', screen === 'gameplay');
-      document.getElementById('resultScreen').classList.toggle('hidden', screen !== 'result');
-    }
-
-    function setAppMode(stageMode) {
-      appState.isStageMode = stageMode;
-      const playerContainer = document.getElementById('playerModeContainer');
-      const stageContainer = document.getElementById('stageModeContainer');
-      const modeIcon = document.getElementById('toggleModeIcon');
-      const modeLabel = document.getElementById('toggleModeLabel');
-
-      if (stageMode) {
-        game.running = false;
-        playerContainer.classList.add('hidden');
-        stageContainer.classList.remove('hidden');
-        modeIcon.textContent = '📱';
-        modeLabel.textContent = 'Modo Jogador';
-        ensureStageQrCode();
-        renderAllLeaderboards();
-      } else {
-        stageContainer.classList.add('hidden');
-        playerContainer.classList.remove('hidden');
-        modeIcon.textContent = '📺';
-        modeLabel.textContent = 'Modo Telão / QR Code';
-        showPlayerSubscreen('welcome');
+    function finalizarJogo() {
+      document.getElementById('game-screen').classList.remove('active');
+      document.getElementById('result-screen').classList.add('active');
+      
+      document.getElementById('finalScoreDisplay').innerText = player.points + " pts";
+      document.getElementById('jogadorInfo').innerText = `${player.nome} - ${player.area}`;
+      
+      // Chama a função global que se comunica com o Firebase (se o Firebase estiver rodando)
+      if(window.salvarScoreFirebase) {
+        window.salvarScoreFirebase(player.nome, player.area, player.points);
       }
     }
-
-    function showToast(message) {
-      const toast = document.getElementById('toastNotification');
-      if (!toast) return;
-      toast.textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2600);
-    }
-
-    function copyTextFallback(text, successMsg) {
-      const tempInput = document.createElement('textarea');
-      tempInput.value = text;
-      tempInput.style.position = 'fixed';
-      tempInput.style.opacity = '0';
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (_) {
-        showToast('Não foi possível copiar automaticamente.');
-      }
-      document.body.removeChild(tempInput);
-    }
-
-    // Inicialização dos eventos de interface
-    document.addEventListener('DOMContentLoaded', () => {
-      // Seleção de área (pílulas táteis)
-      const deptButtons = document.querySelectorAll('.dept-btn');
-      deptButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sfx.init();
-          deptButtons.forEach((b) => {
-            b.classList.remove('bg-brasilink-vibrant', 'border-brasilink-pink', 'ring-2', 'ring-brasilink-pink/50');
-            b.classList.add('bg-brasilink-dark/70', 'border-brasilink-lilac/30');
-          });
-          btn.classList.remove('bg-brasilink-dark/70', 'border-brasilink-lilac/30');
-          btn.classList.add('bg-brasilink-vibrant', 'border-brasilink-pink', 'ring-2', 'ring-brasilink-pink/50');
-          appState.playerDept = btn.getAttribute('data-dept');
-          document.getElementById('formErrorMsg').classList.add('hidden');
-        });
-      });
-
-      // Envio do formulário para iniciar o jogo
-      document.getElementById('playerSetupForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nameVal = document.getElementById('playerNameInput').value.trim();
-        const errorEl = document.getElementById('formErrorMsg');
-
-        if (!nameVal || !appState.playerDept) {
-          errorEl.classList.remove('hidden');
-          return;
-        }
-
-        errorEl.classList.add('hidden');
-        appState.playerName = nameVal;
-        startPolinizacaoGame();
-      });
-
-      // Botão Jogar Novamente
-      document.getElementById('playAgainBtn').addEventListener('click', () => {
-        startPolinizacaoGame();
-      });
-
-      // Botão Copiar Placar na tela de resultado
-      document.getElementById('copyShareBtn').addEventListener('click', () => {
-        const shareMsg = `💜 Conectado(a) pela TI Brasilink 2026!\n👤 ${appState.playerName} (${appState.playerDept})\n🏆 Fiz ${appState.lastScore} pontos na Polinização Relâmpago!\n✨ CONECTAR POR DENTRO. FAZER CRESCER POR FORA.`;
-        copyTextFallback(shareMsg, '✅ Resultado copiado! Cole no grupo da Brasilink.');
-      });
-
-      // Alternador de Som
-      document.getElementById('soundToggleBtn').addEventListener('click', () => {
-        appState.soundEnabled = !appState.soundEnabled;
-        document.getElementById('soundOnIcon').classList.toggle('hidden', !appState.soundEnabled);
-        document.getElementById('soundOffIcon').classList.toggle('hidden', appState.soundEnabled);
-        if (appState.soundEnabled) sfx.playFlower();
-      });
-
-      // Alternador Modo Celular <-> Modo Telão
-      document.getElementById('toggleModeBtn').addEventListener('click', () => {
-        setAppMode(!appState.isStageMode);
-      });
-
-      // Copiar URL no Modo Telão
-      document.getElementById('stageCopyUrlBtn').addEventListener('click', () => {
-        copyTextFallback(getCleanPlayerUrl(), '🔗 Link do jogo copiado!');
-      });
-
-      // Botão de Simulação para Ensaio no Palco
-      document.getElementById('simulatePlayerBtn').addEventListener('click', () => {
-        const sampleNames = ['Lucas M.', 'Carla S.', 'Rafael T.', 'Mariana L.', 'Pedro H.', 'Juliana R.', 'Thiago B.'];
-        const randomName = sampleNames[Math.floor(Math.random() * sampleNames.length)] + ' #' + Math.floor(10 + Math.random() * 89);
-        const randomDept = DEPARTMENTS[Math.floor(Math.random() * DEPARTMENTS.length)].name;
-        const randomScore = Math.floor(14 + Math.random() * 26) * 10;
-        savePlayerScore(randomName, randomDept, randomScore, Math.floor(randomScore / 15), Math.floor(randomScore / 60));
-        showToast(`⚡ ${randomName} (${randomDept}) marcou ${randomScore} pts!`);
-      });
-
-      // Modal Customizado de Limpar Placar (Nova Rodada)
-      const resetModal = document.getElementById('resetConfirmModal');
-      document.getElementById('openResetModalBtn').addEventListener('click', () => {
-        resetModal.classList.remove('hidden');
-      });
-      document.getElementById('cancelResetBtn').addEventListener('click', () => {
-        resetModal.classList.add('hidden');
-      });
-      document.getElementById('confirmResetBtn').addEventListener('click', async () => {
-        resetModal.classList.add('hidden');
-        await resetAllScores();
-        showToast('🔄 Placar zerado! Pronto para a nova rodada.');
-      });
-
-      // Verifica parâmetro ?telao=1 na URL para abrir direto no Modo Telão se desejado
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('telao') === '1') {
-        setAppMode(true);
-      } else {
-        setAppMode(false);
-      }
-
-      // Inicializa sincronização em tempo real
-      initRealtimeBackend();
-    });
   </script>
 </body>
 </html>
