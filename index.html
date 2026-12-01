@@ -777,7 +777,7 @@
     let db = null;
     let auth = null;
     let resetApp = null;
-    const SCORING_VERSION = 3;
+    const SCORING_VERSION = 4;
 
     // =========================================================================
     // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API)
@@ -1111,15 +1111,16 @@
 
     const BINARY_B = ['0', '1', '0', '0', '0', '0', '1', '0'];
 
-    // A chuva acelera em quatro fases, com mais bugs perto do fim.
+    // A chuva acelera em cinco fases, com mais bugs perto do fim.
     const ROUND_PHASES = [
-      { end: 7, solutions: 8, automations: 4, bugs: 2 },
-      { end: 14, solutions: 10, automations: 5, bugs: 3 },
-      { end: 21, solutions: 11, automations: 5, bugs: 6 },
-      { end: 26.8, solutions: 11, automations: 6, bugs: 9 }
+      { end: 6, solutions: 7, automations: 3, bugs: 1 },
+      { end: 12, solutions: 8, automations: 4, bugs: 2 },
+      { end: 18, solutions: 8, automations: 4, bugs: 3 },
+      { end: 23, solutions: 8, automations: 4, bugs: 4 },
+      { end: 27.2, solutions: 9, automations: 5, bugs: 10 }
     ];
     function createRoundSchedule() {
-      let seed = 2027;
+      let seed = 2028;
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
       const entries = [];
       let phaseStart = 0;
@@ -1145,9 +1146,10 @@
         return {
           type,
           at,
-          xRatio: random(),
+          // Nove faixas percorridas em saltos largos evitam aglomerados.
+          xRatio: ((index * 4) % 9 + 0.5) / 9,
           symbol: symbols[Math.floor(random() * symbols.length)],
-          travelSeconds: 2.8 + random() * 0.4 - (index / entries.length) * 0.4,
+          travelSeconds: 3 + random() * 0.3 - (index / entries.length) * 0.95,
           vxRatio: (random() - 0.5) * 0.16,
           wobbleSpeed: 2 + random() * 3
         };
@@ -1450,8 +1452,8 @@
           } else if (item.type === 'bug') {
             game.bugsCollected += 1;
             game.combo = 0;
-            game.shakeTime = 0.25;
-            game.flashAlpha = 0.35;
+            game.shakeTime = 0.2;
+            game.flashAlpha = 0.22;
             sfx.playBugHit();
             if (navigator.vibrate) {
               try { navigator.vibrate(110); } catch (_) {}
