@@ -34,3 +34,9 @@ Para iniciar outra rodada, abra o modo telão, clique em **Nova rodada: zerar pl
 - O indicador deve mostrar **Ao Vivo • Nuvem**. Se mostrar **Modo Local Ativo** ou **Erro no placar**, confira o console do navegador e verifique se a autenticação anônima e as regras foram ativadas no projeto `dna-ti-bit`.
 
 O modo local funciona apenas na memória e entre abas do mesmo navegador; ele não substitui o placar compartilhado pelo Firebase.
+
+## Pontuação da partida
+
+Cada partida de 30 segundos apresenta a mesma sequência de **54 bolinhas**: 30 azuis (+10 pontos), 12 amarelas (+25 pontos) e 12 vermelhas (−15 pontos). Elas aparecem nos mesmos momentos e nas mesmas posições relativas da tela para todos. Quem pegar todas as azuis e amarelas, sem pegar nenhuma vermelha, faz **600 pontos**. A pontuação final depende das quantidades coletadas de cada cor, independentemente da ordem em que foram pegas.
+
+O ranking mostra apenas resultados desta versão da pontuação. Resultados antigos continuam no banco até a limpeza administrativa, mas deixam de aparecer no placar. As regras acima aceitam o campo adicional `scoringVersion` gravado pelo jogo.
