@@ -777,7 +777,7 @@
     let db = null;
     let auth = null;
     let resetApp = null;
-    const SCORING_VERSION = 4;
+    const SCORING_VERSION = 5;
 
     // =========================================================================
     // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API)
@@ -1111,28 +1111,29 @@
 
     const BINARY_B = ['0', '1', '0', '0', '0', '0', '1', '0'];
 
-    // A chuva acelera em cinco fases, com mais bugs perto do fim.
+    // A chuva acelera em cinco fases; bugs aparecem em intervalos regulares.
     const ROUND_PHASES = [
-      { end: 6, solutions: 7, automations: 3, bugs: 1 },
-      { end: 12, solutions: 8, automations: 4, bugs: 2 },
-      { end: 18, solutions: 8, automations: 4, bugs: 3 },
-      { end: 23, solutions: 8, automations: 4, bugs: 4 },
-      { end: 27.2, solutions: 9, automations: 5, bugs: 10 }
+      { end: 6.5, solutions: 7, automations: 3, bugs: 3 },
+      { end: 12.5, solutions: 8, automations: 4, bugs: 3 },
+      { end: 18.5, solutions: 8, automations: 4, bugs: 4 },
+      { end: 23.8, solutions: 8, automations: 4, bugs: 4 },
+      { end: 27.2, solutions: 9, automations: 5, bugs: 6 }
     ];
+    function evenlySpacedSlots(count, total) {
+      return Array.from({ length: count }, (_, index) => Math.floor((index + 0.5) * total / count));
+    }
     function createRoundSchedule() {
-      let seed = 2028;
+      let seed = 2029;
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
       const entries = [];
       let phaseStart = 0;
       for (const phase of ROUND_PHASES) {
-        const group = [
-          ...Array(phase.solutions).fill('solution'),
-          ...Array(phase.automations).fill('automation'),
-          ...Array(phase.bugs).fill('bug')
-        ];
-        for (let i = group.length - 1; i > 0; i--) {
-          const j = Math.floor(random() * (i + 1));
-          [group[i], group[j]] = [group[j], group[i]];
+        const total = phase.solutions + phase.automations + phase.bugs;
+        const group = Array(total).fill('solution');
+        for (const slot of evenlySpacedSlots(phase.bugs, total)) group[slot] = 'bug';
+        const validSlots = group.map((type, index) => type === 'solution' ? index : -1).filter(index => index >= 0);
+        for (const slot of evenlySpacedSlots(phase.automations, validSlots.length)) {
+          group[validSlots[slot]] = 'automation';
         }
         const interval = (phase.end - phaseStart) / group.length;
         group.forEach((type, index) => {
