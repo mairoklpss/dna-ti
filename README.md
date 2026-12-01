@@ -5,13 +5,16 @@ O jogo é uma página estática (`index.html`). O placar usa o **Firebase Realti
 ## Configuração no Firebase
 
 1. No projeto **dna-ti-bit**, abra **Authentication → Sign-in method** e ative **Anônimo**.
-2. Abra **Realtime Database → Regras** e publique as regras abaixo. Elas permitem a leitura aos jogadores autenticados e a escrita apenas no próprio registro. As regras precisam ser publicadas no projeto novo; as do projeto antigo não são transferidas automaticamente.
+2. Em **Authentication → Sign-in method**, ative também **E-mail/senha**. Em **Authentication → Users**, crie a conta que poderá zerar o placar e copie o UID exibido para ela.
+3. Em **Realtime Database → Dados**, crie `admins/<UID>` com o valor booleano `true`, substituindo `<UID>` pelo identificador da conta criada. Não coloque a senha no banco nem no código.
+4. Abra **Realtime Database → Regras** e publique as regras abaixo. Elas permitem a leitura aos jogadores autenticados, a escrita de cada jogador apenas no próprio resultado e a limpeza geral apenas ao UID cadastrado em `admins`. As regras do projeto antigo não são transferidas automaticamente.
 
 ```json
 {
   "rules": {
     "mergulho_bit_scores": {
       ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && !newData.exists()",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['name', 'dept', 'score', 'solutions', 'automations', 'updatedAt']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 24 && newData.child('dept').isString() && newData.child('dept').val().length > 0 && newData.child('dept').val().length <= 40 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('solutions').isNumber() && newData.child('solutions').val() >= 0 && newData.child('automations').isNumber() && newData.child('automations').val() >= 0 && newData.child('updatedAt').isNumber()"
@@ -21,7 +24,7 @@ O jogo é uma página estática (`index.html`). O placar usa o **Firebase Realti
 }
 ```
 
-Para iniciar outra rodada, apague **somente** `mergulho_bit_scores` em **Realtime Database → Dados** pelo console do Firebase. A página não oferece limpeza pública do placar. Como o resultado é calculado no celular, a autenticação anônima e essas regras protegem os registros de outros jogadores, mas não impedem alguém de falsificar o próprio resultado. Para competição com prêmio, valide a pontuação em um servidor confiável.
+Para iniciar outra rodada, abra o modo telão, clique em **Nova rodada: zerar placar** e informe o e-mail e a senha da conta administrativa. O botão apaga apenas `mergulho_bit_scores`; o telão e todos os celulares recebem o placar vazio em tempo real. O administrador também pode apagar esse nó diretamente em **Realtime Database → Dados**. Como o resultado é calculado no celular, a autenticação anônima e essas regras protegem os registros de outros jogadores, mas não impedem alguém de falsificar o próprio resultado. Para competição com prêmio, valide a pontuação em um servidor confiável.
 
 ## Publicar e testar
 

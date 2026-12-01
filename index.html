@@ -625,6 +625,11 @@
             </p>
           </div>
 
+          <button id="openResetModalBtn" type="button"
+            class="w-full px-4 py-3 rounded-xl bg-rose-600/30 hover:bg-rose-600/60 border border-rose-400/40 text-sm font-semibold text-rose-100 transition">
+            🗑️ Nova rodada: zerar placar
+          </button>
+
         </div>
       </div>
 
@@ -678,6 +683,26 @@
     </div>
   </main>
 
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <form id="resetScoreForm" class="w-full max-w-md rounded-3xl bg-brasilink-deeper border-2 border-rose-400/60 p-6 shadow-2xl space-y-4">
+      <h2 id="resetModalTitle" class="font-display text-xl font-bold text-white">Iniciar nova rodada</h2>
+      <p class="text-sm text-brasilink-lilac">Isso apaga todos os resultados do placar. Entre com a conta de administrador para confirmar.</p>
+      <div>
+        <label for="adminEmailInput" class="block text-sm text-white mb-1">E-mail do administrador</label>
+        <input id="adminEmailInput" type="email" autocomplete="username" required class="w-full rounded-xl bg-brasilink-dark border border-brasilink-lilac/40 px-3 py-2 text-white" />
+      </div>
+      <div>
+        <label for="adminPasswordInput" class="block text-sm text-white mb-1">Senha</label>
+        <input id="adminPasswordInput" type="password" autocomplete="current-password" required class="w-full rounded-xl bg-brasilink-dark border border-brasilink-lilac/40 px-3 py-2 text-white" />
+      </div>
+      <p id="resetErrorMsg" class="hidden text-sm text-rose-300" role="alert"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cancelResetBtn" type="button" class="py-3 rounded-xl bg-brasilink-dark border border-brasilink-lilac/30 text-white">Cancelar</button>
+        <button id="confirmResetBtn" type="submit" class="py-3 rounded-xl bg-rose-600 text-white font-bold">Zerar placar</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Toast Flutuante -->
   <div id="toastNotification" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-brasilink-vibrant border border-brasilink-led text-white text-xs sm:text-sm font-semibold shadow-2xl">
     Mensagem
@@ -688,8 +713,8 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getDatabase, ref, onValue, runTransaction, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
     // =========================================================================
     // 1. CONFIGURAÇÃO DE ESTADO E VARIÁVEIS GLOBAIS
@@ -749,6 +774,7 @@
 
     let db = null;
     let auth = null;
+    let resetApp = null;
 
     // =========================================================================
     // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API)
@@ -860,6 +886,26 @@
 
     function getScoresRef() {
       return ref(db, 'mergulho_bit_scores');
+    }
+
+    async function resetAllScores(email, password) {
+      if (!auth || !db || !appState.firebaseReady) {
+        throw new Error('O Firebase ainda não está conectado.');
+      }
+
+      if (!resetApp) resetApp = initializeApp(auth.app.options, 'admin-reset');
+      const resetAuth = getAuth(resetApp);
+      const resetDb = getDatabase(resetApp);
+
+      try {
+        await signInWithEmailAndPassword(resetAuth, email, password);
+        await remove(ref(resetDb, 'mergulho_bit_scores'));
+      } finally {
+        if (resetAuth.currentUser) {
+          try { await signOut(resetAuth); }
+          catch (error) { console.error('Erro ao encerrar sessão administrativa:', error); }
+        }
+      }
     }
 
     function subscribeToScores(statusText) {
@@ -1934,6 +1980,45 @@
 
       document.getElementById('stageCopyUrlBtn').addEventListener('click', () => {
         copyTextFallback(getCleanPlayerUrl(), '🔗 Link do jogo copiado!');
+      });
+
+      const resetModal = document.getElementById('resetConfirmModal');
+      const resetForm = document.getElementById('resetScoreForm');
+      const resetError = document.getElementById('resetErrorMsg');
+      const resetButton = document.getElementById('confirmResetBtn');
+      document.getElementById('openResetModalBtn').addEventListener('click', () => {
+        resetError.classList.add('hidden');
+        resetModal.classList.remove('hidden');
+        document.getElementById('adminEmailInput').focus();
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetForm.reset();
+        resetModal.classList.add('hidden');
+      });
+      resetForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        resetButton.disabled = true;
+        resetButton.textContent = 'Limpando...';
+        resetError.classList.add('hidden');
+        try {
+          await resetAllScores(
+            document.getElementById('adminEmailInput').value.trim(),
+            document.getElementById('adminPasswordInput').value
+          );
+          resetForm.reset();
+          resetModal.classList.add('hidden');
+          showToast('Placar zerado. Nova rodada pronta!');
+        } catch (error) {
+          console.error('Erro ao zerar placar:', error);
+          resetError.textContent = error.code === 'PERMISSION_DENIED'
+            ? 'Esta conta não tem permissão para zerar o placar.'
+            : 'Não foi possível zerar o placar. Verifique a conta, a conexão e as regras do Firebase.';
+          resetError.classList.remove('hidden');
+        } finally {
+          document.getElementById('adminPasswordInput').value = '';
+          resetButton.disabled = false;
+          resetButton.textContent = 'Zerar placar';
+        }
       });
 
       const params = new URLSearchParams(window.location.search);
