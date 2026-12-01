@@ -27,7 +27,7 @@ Para iniciar outra rodada, apague **somente** `mergulho_bit_scores` em **Realtim
 
 - Publique `index.html` em HTTPS, por exemplo no GitHub Pages ou Vercel, sem etapa de build.
 - Abra a página no telão com `?telao=1`. O QR Code aponta para a mesma URL sem esse parâmetro. Não use `file://`, pois o celular não conseguirá acessar esse endereço.
-- Escaneie o QR Code em outro aparelho, conclua uma partida de 25 segundos e confira o resultado no telão. O placar é enviado ao fim da partida.
+- Escaneie o QR Code em outro aparelho, conclua uma partida de 30 segundos e confira o resultado no telão. O placar é enviado ao fim da partida.
 - O indicador deve mostrar **Ao Vivo • Nuvem**. Se mostrar **Modo Local Ativo** ou **Erro no placar**, confira o console do navegador e verifique se a autenticação anônima e as regras foram ativadas no projeto `dna-ti-bit`.
 
 O modo local funciona apenas na memória e entre abas do mesmo navegador; ele não substitui o placar compartilhado pelo Firebase.
