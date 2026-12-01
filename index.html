@@ -136,9 +136,10 @@
   <!-- CABEÇALHO GLOBAL                                                      -->
   <!-- ===================================================================== -->
   <header class="w-full border-b border-brasilink-lilac/20 bg-brasilink-deeper/85 backdrop-blur-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <!-- Marca & Mascote Bit -->
-      <div class="flex items-center gap-2.5">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="w-full lg:w-auto min-w-0 flex items-center justify-between gap-3">
+        <!-- Marca & Mascote Bit -->
+        <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brasilink-vibrant/40 to-brasilink-deeper border border-brasilink-led/40 flex items-center justify-center shadow-md shrink-0">
           <!-- Mini SVG do Bit (Polvo 3D com Headset LED) -->
           <svg viewBox="0 0 140 130" class="w-8 h-8" aria-hidden="true">
@@ -174,28 +175,29 @@
             <path d="M62,69 Q70,75 78,69" fill="none" stroke="#2D0A5E" stroke-width="3" stroke-linecap="round" />
           </svg>
         </div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-display font-bold text-sm sm:text-base tracking-wide text-white">DNA DA TI</span>
-            <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-brasilink-led/15 text-brasilink-led border border-brasilink-led/40">
+        <div class="min-w-0 text-left">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-display font-bold text-sm sm:text-base tracking-wide text-white whitespace-nowrap">DNA DA TI</span>
+            <span class="hidden sm:inline-flex text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-brasilink-led/15 text-brasilink-led border border-brasilink-led/40 whitespace-nowrap">
               Bit • Polvo da TI
             </span>
           </div>
-          <p class="text-[11px] text-brasilink-lilac/90 hidden sm:block">TECNOLOGIA QUE TRABALHA POR VOCÊ.</p>
+          <p class="text-[11px] text-brasilink-lilac/90 hidden lg:block">TECNOLOGIA QUE TRABALHA POR VOCÊ.</p>
         </div>
+        </div>
+
+        <!-- Status de Sincronização -->
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 shrink-0 text-[10px] sm:text-xs px-2.5 py-1 rounded-full bg-brasilink-vibrant/25 border border-brasilink-lilac/30 text-brasilink-lilac whitespace-nowrap">
+          <span class="w-2 h-2 shrink-0 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="syncStatusText">Conectando...</span>
+        </span>
       </div>
 
       <!-- Controles do Cabeçalho -->
-      <div class="flex items-center gap-2">
-        <!-- Status de Sincronização -->
-        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-brasilink-vibrant/25 border border-brasilink-lilac/30 text-brasilink-lilac">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="syncStatusText">Conectando...</span>
-        </span>
-
+      <div class="w-full lg:w-auto flex items-center gap-2">
         <!-- Botão Mudo/Som -->
-        <button id="soundToggleBtn" type="button" title="Alternar Efeitos Sonoros"
-          class="p-2.5 rounded-xl bg-brasilink-vibrant/30 hover:bg-brasilink-vibrant/50 border border-brasilink-lilac/30 text-white transition active:scale-95">
+        <button id="soundToggleBtn" type="button" title="Alternar efeitos sonoros" aria-label="Alternar efeitos sonoros" aria-pressed="true"
+          class="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-xl bg-brasilink-vibrant/30 hover:bg-brasilink-vibrant/50 border border-brasilink-lilac/30 text-white transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brasilink-led">
           <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
           </svg>
@@ -206,9 +208,9 @@
 
         <!-- Botão de Alternância: Modo Celular <-> Modo Telão -->
         <button id="toggleModeBtn" type="button"
-          class="px-3 py-2 rounded-xl bg-brasilink-vibrant hover:bg-brasilink-magenta text-white text-xs sm:text-sm font-semibold border border-brasilink-lilac/40 shadow-lg transition flex items-center gap-1.5 active:scale-95">
-          <span id="toggleModeIcon">📺</span>
-          <span id="toggleModeLabel">Modo Telão / QR Code</span>
+          class="min-w-0 flex-1 lg:flex-none min-h-11 px-3 py-2 rounded-xl bg-brasilink-vibrant hover:bg-brasilink-magenta text-white text-xs sm:text-sm font-semibold border border-brasilink-lilac/40 shadow-lg transition flex items-center justify-center gap-1.5 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brasilink-led">
+          <span id="toggleModeIcon" class="shrink-0" aria-hidden="true">📺</span>
+          <span id="toggleModeLabel" class="text-center leading-tight">Modo Telão / QR Code</span>
         </button>
       </div>
     </div>
@@ -1971,6 +1973,7 @@
         appState.soundEnabled = !appState.soundEnabled;
         document.getElementById('soundOnIcon').classList.toggle('hidden', !appState.soundEnabled);
         document.getElementById('soundOffIcon').classList.toggle('hidden', appState.soundEnabled);
+        document.getElementById('soundToggleBtn').setAttribute('aria-pressed', String(appState.soundEnabled));
         if (appState.soundEnabled) sfx.playSolution();
       });
 
